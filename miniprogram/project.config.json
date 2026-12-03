@@ -1,0 +1,11 @@
+{
+  "description": "爪边框架演示",
+  "appid": "touristappid",
+  "projectname": "zhaobian-demo",
+  "compileType": "miniprogram",
+  "miniprogramRoot": "./",
+  "setting": {
+    "es6": true,
+    "minified": false
+  }
+}

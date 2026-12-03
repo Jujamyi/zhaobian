@@ -1,0 +1,42 @@
+{
+  "pages": [
+    "pages/community/index",
+    "pages/nearby/index",
+    "pages/match/index",
+    "pages/planet/index",
+    "pages/profile/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "爪边",
+    "navigationBarBackgroundColor": "#f8f7f2",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f8f7f2"
+  },
+  "tabBar": {
+    "color": "#969d8e",
+    "selectedColor": "#263e36",
+    "backgroundColor": "#fafaf6",
+    "list": [
+      {
+        "pagePath": "pages/community/index",
+        "text": "社区"
+      },
+      {
+        "pagePath": "pages/nearby/index",
+        "text": "附近"
+      },
+      {
+        "pagePath": "pages/match/index",
+        "text": "选宠"
+      },
+      {
+        "pagePath": "pages/planet/index",
+        "text": "星球"
+      },
+      {
+        "pagePath": "pages/profile/index",
+        "text": "我的"
+      }
+    ]
+  }
+}
