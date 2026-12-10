@@ -107,6 +107,8 @@ async function cleanup(){
    await mp.switchTab('/pages/profile/index');let p=await mp.navigateTo('/pages/backup/index');await p.callMethod('exportBackup');await until(async()=>(await p.data('exportName'))&&!await p.data('busy'),'backup exported');assert.equal(await p.data('error'),'');
    const file=await mp.evaluate(()=>{const p=getCurrentPages().find(p=>p.route==='pages/backup/index');return {path:p.exportPath,name:p.data.exportName,summary:p.data.exportSummary};});backupFiles.push(file.path);
    report.stage='backup file preview';await p.callMethod('previewFile',{path:file.path,name:file.name,size:0});await until(async()=>!(await p.data('busy')),'backup read');assert.equal(await p.data('error'),'');assert.equal((await p.data('preview')).pets,file.summary.pets);await screenshot('backup-preview');
+   report.stage='backup text fallback';try{await mp.mockWxMethod('setClipboardData',{errMsg:'setClipboardData:ok'});await p.callMethod('copyBackupText');assert.match(await p.data('notice'),/已复制/);}finally{await mp.restoreWxMethod('setClipboardData');}
+   await mp.evaluate(()=>{const page=getCurrentPages().find(p=>p.route==='pages/backup/index');page.textField({detail:{value:page.exportText}});page.previewText();return true;});assert.equal((await p.data('preview')).pets,file.summary.pets);assert.equal(await p.data('error'),'');
    try{await mp.mockWxMethod('showModal',{confirm:false,cancel:true});await p.callMethod('confirmRestore');}finally{await mp.restoreWxMethod('showModal');}
    const after=await mp.evaluate((pets,style)=>({pets:wx.getStorageSync(pets),style:wx.getStorageSync(style)}),petsKey,styleKey);assert.deepEqual(after,before);
   });
