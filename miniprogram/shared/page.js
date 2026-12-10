@@ -1,7 +1,11 @@
 const M = require('./model');
+const pets = require('./pets').createStore({getItem:k=>wx.getStorageSync(k),setItem:(k,v)=>wx.setStorageSync(k,v)});
 module.exports = function(tab) { return {
  data: {tab, posts:M.posts, stores:M.stores, shownPosts:M.posts, shownStores:M.stores, category:'全部', storeCategory:'全部', liked:{}, timeIndex:1, times:['少于30分钟','30分钟至2小时','2小时以上']},
- onShow(){if(typeof getApp==='function')this.setData({liked:getApp().globalData.liked});},
+ addPet(){wx.navigateTo({url:'/pages/pet-edit/index'});},
+ editPet(e){wx.navigateTo({url:'/pages/pet-edit/index?id='+encodeURIComponent(e.currentTarget.dataset.id)});},
+ deletePet(e){const id=e.currentTarget.dataset.id;wx.showModal({title:'删除宠物档案？',content:'删除后无法恢复。',success:r=>{if(r.confirm){try{pets.remove(id);this.onShow();}catch(error){wx.showToast({title:error.message,icon:'none'});}}}});},
+ onShow(){if(tab===4){try{this.setData({pets:pets.list(),petsError:''});}catch(error){this.setData({pets:[],petsError:error.message});}}if(typeof getApp==='function')this.setData({liked:getApp().globalData.liked});},
  filter(e){ const category=e.currentTarget.dataset.value; this.setData({category,shownPosts:M.posts.filter(p=>category==='全部'||p.category===category)}); },
  search(e){const q=e.detail.value;this.setData({shownPosts:M.posts.filter(p=>(this.data.category==='全部'||p.category===this.data.category)&&(p.title+p.text).includes(q))});},
  filterStore(e){const storeCategory=e.currentTarget.dataset.value;this.setData({storeCategory,shownStores:M.stores.filter(s=>storeCategory==='全部'||s.category===storeCategory)});},
