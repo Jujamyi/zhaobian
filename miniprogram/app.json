@@ -8,7 +8,8 @@
     "pages/pet-edit/index",
     "pages/growth/index",
     "pages/community-edit/index",
-    "pages/store-detail/index"
+    "pages/store-detail/index",
+    "pages/memorial/index"
   ],
   "window": {
     "navigationBarTitleText": "爪边",

@@ -1,0 +1,23 @@
+<view class="page">
+  <view class="badge">私密 · 仅保存在本机</view>
+  <view wx:if="{{error}}" class="card copy" role="alert">{{error}}</view>
+  <block wx:if="{{!loadError}}">
+    <view wx:if="{{mode === 'edit'}}" class="card copy">
+      <view class="section">给{{petName}}的回忆</view><view class="muted">创建页面不会改变宠物状态。</view>
+      <view class="section">纪念页标题（必填，最多40个字）</view><input class="input" data-field="title" value="{{title}}" maxlength="80" bindinput="field" />
+      <view class="section">纪念文字（选填，最多2000个字）</view><textarea class="input" style="height:300rpx" data-field="message" value="{{message}}" maxlength="4000" bindinput="field" />
+      <view class="section">选择成长记录（选填）</view><view class="muted">保存时复制当前版本。之后编辑成长记录不会改动已保存回忆；删除原记录会同时移除该回忆。</view>
+      <checkbox-group bindchange="select"><label wx:for="{{choices}}" wx:key="id" style="display:block;margin:24rpx 0"><checkbox value="{{item.id}}" checked="{{item.checked}}" color="#263e36" />{{item.label}}<view class="muted" style="white-space:pre-wrap">{{item.note}}</view></label></checkbox-group>
+      <view wx:if="{{!choices.length}}" class="muted">暂无成长记录，可以先保存文字纪念页。</view>
+      <view class="button" bindtap="preview">预览（不保存）</view><button class="button" loading="{{busy}}" disabled="{{busy}}" bindtap="save">保存私密纪念页</button>
+      <view class="muted">离开编辑会放弃未保存内容。清理微信小程序数据会丢失本地档案和纪念页。</view>
+    </view>
+    <view wx:else class="card copy">
+      <view wx:if="{{mode === 'preview'}}" class="badge">未保存的预览</view><view class="title">{{record.title}}</view><view>给{{record.petName}}的回忆</view><view class="section" style="white-space:pre-wrap">{{record.message || '把想说的话，慢慢写下来。'}}</view>
+      <view class="section">共同的成长足迹</view><view wx:if="{{!record.memories.length}}" class="muted">暂未选入成长记录。</view>
+      <view wx:for="{{record.memories}}" wx:key="sourceEventId" class="card copy"><view class="badge">{{item.date}} · {{item.type === 'weight' ? '体重' : '日常'}}</view><view wx:if="{{item.type === 'weight'}}">{{item.weight}} kg</view><view style="white-space:pre-wrap">{{item.note}}</view></view>
+      <block wx:if="{{mode === 'preview'}}"><view class="button" bindtap="back">返回继续编辑</view><button class="button" loading="{{busy}}" disabled="{{busy}}" bindtap="save">保存私密纪念页</button></block>
+      <block wx:else><view class="button" bindtap="edit">编辑纪念页</view><view class="button" bindtap="remove">删除纪念页</view></block>
+    </view>
+  </block>
+</view>

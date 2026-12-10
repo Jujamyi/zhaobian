@@ -17,7 +17,7 @@ function bounded(target,label){return new Proxy(target,{get(object,key){
   // Use its supported AppService evaluate API for page state/handler checks.
   if(object.path&&key==='data')return field=>mp.evaluate((route,field)=>{const page=getCurrentPages().find(p=>p.route===route);if(!page)throw new Error('Page unavailable');return field?field.split('.').reduce((v,k)=>v&&v[k],page.data):page.data;},object.path,field||'');
   if(object.path&&key==='setData')return data=>mp.evaluate((route,data)=>{const p=getCurrentPages().find(p=>p.route===route);if(!p)throw new Error('Page unavailable');p.setData(data);return true;},object.path,data);
-  if(object.path&&key==='callMethod')return(method,...args)=>mp.evaluate((route,method,args)=>{const p=getCurrentPages().find(p=>p.route===route);if(!p||typeof p[method]!=='function')throw new Error('Handler unavailable');p[method](...args);return true;},object.path,method,args);
+  if(object.path&&key==='callMethod')return(method,...args)=>mp.evaluate((route,method,args)=>{const p=getCurrentPages().find(p=>p.route===route);if(!p||typeof p[method]!=='function')throw new Error('Handler unavailable: '+route+'.'+method);p[method](...args);return true;},object.path,method,args);
   const value=Reflect.get(object,key);if(typeof value!=='function')return value;if(['on','disconnect'].includes(key))return value.bind(object);return async(...args)=>{const result=await timed(value.apply(object,args),label+'.'+String(key));return result&&typeof result.path==='string'&&typeof result.data==='function'?bounded(result,result.path):result;};
 }});}
 async function until(fn,label){const end=Date.now()+12000;while(Date.now()<end){const value=await fn();if(value)return value;await wait(150);}throw new Error('Timed out: '+label);}
@@ -36,7 +36,7 @@ async function cleanup(){
   // Read the latest payload and remove only IDs created by this run. Never clear storage.
   for(const [key,field,id] of [[postsKey,'posts',postId],[petsKey,'pets',petId],[matchKey,'history',matchId]]){
     if(!id)continue;
-    try{const data=await read(key);if(!data)continue;data[field]=data[field].filter(x=>x.id!==id);if(key===petsKey)data.events=(data.events||[]).filter(e=>e.petId!==id);if(key===postsKey)data.favorites=(data.favorites||[]).filter(x=>x!==id);await mp.callWxMethod('setStorageSync',key,JSON.stringify(data));report.cleanup.push({key,status:'passed'});}catch(error){report.cleanup.push({key,status:'failed',message:error.message});}
+    try{const data=await read(key);if(!data)continue;data[field]=data[field].filter(x=>x.id!==id);if(key===petsKey){data.events=(data.events||[]).filter(e=>e.petId!==id);if(data.memorials)data.memorials=data.memorials.filter(m=>m.petId!==id);}if(key===postsKey)data.favorites=(data.favorites||[]).filter(x=>x!==id);await mp.callWxMethod('setStorageSync',key,JSON.stringify(data));report.cleanup.push({key,status:'passed'});}catch(error){report.cleanup.push({key,status:'failed',message:error.message});}
   }
   if(matchStorageObserved){try{const data=await read(matchKey);if(data){const unchangedDraft=JSON.stringify(data.draft)===JSON.stringify(report.testDraft);if(unchangedDraft){data.draft=originalDraft||{answers:{},step:0};if(!originalMatchRaw&&data.history.length===0)await mp.callWxMethod('removeStorageSync',matchKey);else await mp.callWxMethod('setStorageSync',matchKey,JSON.stringify(data));}report.cleanup.push({key:'matching-draft',status:unchangedDraft?'passed':'skipped-concurrent-change'});}}catch(error){report.cleanup.push({key:'matching-draft',status:'failed',message:error.message});}}
   delete report.testDraft;
@@ -76,7 +76,19 @@ async function cleanup(){
    const answers={housing:'no',family:'yes',allergy:'no',area:'60',children:'no',minutes:'120',walk:'90',budget:'1500',travel:'no',backup:'yes',preference:'either',experience:'experienced',existing:'none'};
    await p.setData({answers,error:''});await p.callMethod('next');assert.equal(await p.data('step'),1);await p.callMethod('next');assert.equal(await p.data('step'),2);await p.callMethod('next');assert.equal(await p.data('view'),'result');const record=await p.data('record');matchId=record.id;report.testDraft={answers,step:2};assert.equal(record.result.outcome,'defer');assert.equal(record.result.candidates.length,0);await screenshot('matching-result');await p.callMethod('showHistory');assert.ok((await p.data('history')).some(x=>x.id===matchId));
   });
-  await check('runtime has no uncaught app exceptions',async()=>assert.deepEqual(report.exceptions,[]));
+  await check('memorial preview private save edit and persistent reload',async()=>{
+   await mp.switchTab('/pages/profile/index');
+   if(!petId){let p=await mp.navigateTo('/pages/pet-edit/index');await input(p,'input[data-field="name"]',marker);await p.callMethod('save');p=await current('pages/profile/index');petId=(await until(async()=>(await p.data('pets')).find(x=>x.name===marker),'memorial test pet')).id;}
+   let p=await mp.navigateTo('/pages/growth/index?petId='+encodeURIComponent(petId));
+   if(!(await p.data('events')).length){await p.callMethod('add');await p.setData({note:'一起晒太阳'});await p.callMethod('save');}
+   const eventId=(await p.data('events'))[0].id;await mp.switchTab('/pages/planet/index');p=await mp.navigateTo('/pages/memorial/index?petId='+encodeURIComponent(petId)+'&edit=1');
+   await p.setData({title:''});await p.callMethod('save');assert.ok(await p.data('error'));await p.setData({title:marker+'的回忆',message:'谢谢你，陪我走过这些日子。'});await p.callMethod('select',{detail:{value:[eventId]}});
+   const before=await read(petsKey);await p.callMethod('preview');assert.equal(await p.data('mode'),'preview');assert.deepEqual(await read(petsKey),before);assert.equal((await p.data('record')).memories.length,1);
+   await p.callMethod('back');await p.callMethod('save');assert.equal(await p.data('mode'),'detail');let record=await p.data('record');assert.equal(record.visibility,'private');assert.equal(record.memories[0].sourceEventId,eventId);await screenshot('memorial-private');
+   await p.callMethod('edit');await p.setData({title:marker+'珍藏'});await p.callMethod('save');await mp.navigateBack();p=await mp.navigateTo('/pages/memorial/index?id='+encodeURIComponent(record.id));record=await p.data('record');assert.equal(record.title,marker+'珍藏');assert.equal(record.memories.length,1);
+   await mp.navigateBack();p=await mp.switchTab('/pages/planet/index');assert.ok((await p.data('memorials')).some(m=>m.id===record.id));
+  });
+  await check('runtime has no uncaught app exceptions',async()=>{assert.deepEqual(report.exceptions,[]);assert.deepEqual(report.warnings.filter(x=>x.level==='error'),[]);});
  }catch(error){report.failure={message:error.message,stack:String(error.stack).split('\n').slice(0,5)};process.exitCode=1;console.error('FAIL '+error.message);}
  finally{
   if(mp){await cleanup();try{const p=await mp.switchTab('/pages/community/index');await p.callMethod('filter',{currentTarget:{dataset:{value:'全部'}}});await p.callMethod('search',{detail:{value:''}});}catch(error){}mp.disconnect();}

@@ -18,7 +18,7 @@
   function createStore(adapter){
     function read(){
       const raw=adapter.getItem(key);
-      if(raw===null||raw===undefined||raw==='')return {version:1,pets:[],events:[]};
+      if(raw===null||raw===undefined||raw==='')return {version:1,pets:[],events:[],memorials:[]};
       let data;try{data=JSON.parse(raw);}catch(e){throw new Error('本地档案读取失败，请保留数据并联系支持');}
       if(!data||data.version!==1||!Array.isArray(data.pets))throw new Error('本地档案版本无法读取');
       const ids=new Set();
@@ -27,7 +27,16 @@
       if(!Array.isArray(events))throw new Error('成长记录读取失败');
       const eventIds=new Set();
       for(const e of events){if(!e||typeof e.id!=='string'||!e.id||eventIds.has(e.id)||!ids.has(e.petId))throw new Error('成长记录关联异常');eventIds.add(e.id);validateEvent(e);}
-      return {version:1,pets,events};
+      const memorials=data.memorials===undefined?[]:data.memorials;
+      if(!Array.isArray(memorials))throw new Error('纪念页读取失败');
+      const memorialIds=new Set(),memorialPets=new Set();
+      for(const m of memorials){
+        if(!m||typeof m.id!=='string'||!m.id||memorialIds.has(m.id)||memorialPets.has(m.petId)||!ids.has(m.petId)||m.visibility!=='private'||!Array.isArray(m.memories)||!Number.isFinite(Date.parse(m.createdAt))||!Number.isFinite(Date.parse(m.updatedAt)))throw new Error('纪念页关联或格式异常');
+        validateMemorial(m);memorialIds.add(m.id);memorialPets.add(m.petId);
+        const selected=new Set();
+        for(const memory of m.memories){if(!memory||selected.has(memory.sourceEventId)||!events.some(e=>e.id===memory.sourceEventId&&e.petId===m.petId))throw new Error('纪念回忆关联异常');validateEvent(memory);selected.add(memory.sourceEventId);}
+      }
+      return {version:1,pets,events,memorials};
     }
     function list(){return read().pets;}
     function persist(data){adapter.setItem(key,JSON.stringify(data));return data.pets;}
@@ -37,7 +46,7 @@
       else pets.push(Object.assign({id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12)},fields));
       return persist(data);
     }
-    function remove(id){const data=read();if(!data.pets.some(p=>p.id===id))throw new Error('档案已不存在');data.pets=data.pets.filter(p=>p.id!==id);data.events=data.events.filter(e=>e.petId!==id);return persist(data);}
+    function remove(id){const data=read();if(!data.pets.some(p=>p.id===id))throw new Error('档案已不存在');data.pets=data.pets.filter(p=>p.id!==id);data.events=data.events.filter(e=>e.petId!==id);data.memorials=data.memorials.filter(m=>m.petId!==id);return persist(data);}
     function events(petId){const data=read();if(!data.pets.some(p=>p.id===petId))throw new Error('宠物档案已不存在');return data.events.filter(e=>e.petId===petId).sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));}
     function saveEvent(petId,input,id){
       const fields=validateEvent(input),data=read();
@@ -46,8 +55,23 @@
       else data.events.push({...fields,id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12),petId});
       persist(data);
     }
-    function removeEvent(petId,id){const data=read();if(!data.events.some(e=>e.id===id&&e.petId===petId))throw new Error('成长记录已不存在');data.events=data.events.filter(e=>!(e.id===id&&e.petId===petId));persist(data);}
-    return {list,save,remove,events,saveEvent,removeEvent};
+    function removeEvent(petId,id){const data=read();if(!data.events.some(e=>e.id===id&&e.petId===petId))throw new Error('成长记录已不存在');data.events=data.events.filter(e=>!(e.id===id&&e.petId===petId));data.memorials=data.memorials.map(m=>m.petId===petId?{...m,memories:m.memories.filter(x=>x.sourceEventId!==id)}:m);persist(data);}
+    function memorials(){const data=read();return data.memorials.map(m=>({...m,petName:data.pets.find(p=>p.id===m.petId).name})).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)||a.id.localeCompare(b.id));}
+    function getMemorial(id){const m=memorials().find(m=>m.id===id);if(!m)throw new Error('纪念页已不存在');return m;}
+    function previewMemorial(petId,input){
+      const fields=validateMemorial(input),data=read(),pet=data.pets.find(p=>p.id===petId);if(!pet)throw new Error('宠物档案已不存在');
+      const selected=input.eventIds||[];if(!Array.isArray(selected)||new Set(selected).size!==selected.length)throw new Error('请选择有效且不重复的成长记录');
+      const memories=selected.map(id=>{const e=data.events.find(e=>e.id===id&&e.petId===petId);if(!e)throw new Error('所选成长记录已不存在或不属于这只宠物');return {sourceEventId:e.id,...validateEvent(e)};});
+      return {...fields,petId,petName:pet.name,visibility:'private',memories};
+    }
+    function saveMemorial(petId,input,id){
+      const page=previewMemorial(petId,input),data=read(),now=new Date().toISOString();
+      if(id){const i=data.memorials.findIndex(m=>m.id===id&&m.petId===petId);if(i<0)throw new Error('纪念页已不存在或不属于这只宠物');data.memorials[i]={...page,id,createdAt:data.memorials[i].createdAt,updatedAt:now};}
+      else{if(data.memorials.some(m=>m.petId===petId))throw new Error('这只宠物已有纪念页，请编辑已有页面');id='memorial-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12);data.memorials.push({...page,id,createdAt:now,updatedAt:now});}
+      persist(data);return getMemorial(id);
+    }
+    function removeMemorial(id){const data=read();if(!data.memorials.some(m=>m.id===id))throw new Error('纪念页已不存在');data.memorials=data.memorials.filter(m=>m.id!==id);persist(data);}
+    return {list,save,remove,events,saveEvent,removeEvent,memorials,getMemorial,previewMemorial,saveMemorial,removeMemorial};
   }
   function validateEvent(input){
     if(!['daily','weight'].includes(input.type))throw new Error('请选择日常或体重记录');
@@ -64,6 +88,7 @@
     }
     return {type:input.type,date:input.date,note,weight};
   }
-  const api={validate,validateEvent,createStore,key};
+  function validateMemorial(input){const title=String(input.title||'').trim(),message=String(input.message||'').trim();if(!title||Array.from(title).length>40)throw new Error('纪念页标题需要1至40个字');if(Array.from(message).length>2000)throw new Error('纪念文字最多2000个字');return {title,message};}
+  const api={validate,validateEvent,validateMemorial,createStore,key};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Pets=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

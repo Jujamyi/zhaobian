@@ -9,5 +9,5 @@ Page({
   field(e){this.setData({[e.currentTarget.dataset.field]:e.detail.value});},
   cancel(){this.setData({editor:false,error:''});},
   save(){if(this.data.busy||this.data.loadError)return;this.setData({busy:true,error:''});try{store.saveEvent(this.petId,{type:Number(this.data.typeIndex)===1?'weight':'daily',date:this.data.date,note:this.data.note,weight:this.data.weight},this.eventId);this.setData({editor:false,busy:false});this.onShow();}catch(error){this.setData({busy:false,error:error.message});}},
-  remove(e){const id=e.currentTarget.dataset.id;wx.showModal({title:'删除这条成长记录？',content:'删除后不能恢复。',success:r=>{if(r.confirm){try{store.removeEvent(this.petId,id);this.onShow();}catch(error){wx.showToast({title:error.message,icon:'none'});}}}});}
+  remove(e){const id=e.currentTarget.dataset.id;wx.showModal({title:'删除这条成长记录？',content:'删除后不能恢复；若已选入纪念页，对应回忆也会一并移除。',success:r=>{if(r.confirm){try{store.removeEvent(this.petId,id);this.onShow();}catch(error){wx.showToast({title:error.message,icon:'none'});}}}});}
 });

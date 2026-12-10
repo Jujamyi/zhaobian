@@ -1,1 +1,13 @@
-<view class="page"><view class="kicker">ALWAYS A PLACE FOR YOU</view><view class="title">想念，有一处温柔归宿。</view><view class="planet"><view>✧ · ✦ · ✧</view><view class="moon">🌕</view><view>每一份陪伴，都有回响</view><view class="muted">在这里，轻轻安放共同的回忆。</view></view><view class="card copy"><view class="row section"><text>我的纪念空间</text><text class="badge">仅自己可见</text></view><view class="muted">尚未创建纪念页。可以先看看示例，再决定如何保存回忆。</view><view class="button" bindtap="memorial">看看纪念页示例</view></view><view class="badge">不代表你的宠物状态 · 不创建真实纪念页</view></view>
+<view class="page">
+  <view class="kicker">ALWAYS A PLACE FOR YOU</view><view class="title">把回忆，慢慢安放。</view>
+  <view class="planet"><view class="moon">✧</view><view>每一份陪伴，都值得被珍藏。</view></view>
+  <view class="copy muted">纪念页仅保存在本机，不公开、不分享。创建页面不会改变宠物状态。</view>
+  <view wx:if="{{loadError}}" class="card copy">{{error}}<view class="muted">原始数据未被覆盖，请勿清理本地存储。</view></view>
+  <block wx:else>
+    <view wx:if="{{!pets.length}}" class="card copy">先建立宠物档案，再整理专属回忆。<view class="button" bindtap="profile">去添加宠物</view></view>
+    <view wx:else class="card copy"><view class="section">从宠物档案创建或编辑</view><view wx:for="{{pets}}" wx:key="id" class="button" data-id="{{item.id}}" bindtap="edit">{{item.name}}的纪念页</view></view>
+    <view class="section">我的私密纪念页</view>
+    <view wx:if="{{!memorials.length}}" class="card copy">还没有纪念页。由你决定何时创建，也可以只保留成长档案。</view>
+    <view wx:for="{{memorials}}" wx:key="id" class="card copy"><text class="badge">私密 · 本机保存</text><view class="section">{{item.title}}</view><view class="muted">{{item.petName}} · {{item.memories.length}}条回忆</view><view class="button" data-id="{{item.id}}" bindtap="view">查看纪念页</view></view>
+  </block>
+</view>
