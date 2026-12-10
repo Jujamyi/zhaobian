@@ -1,1 +1,2 @@
 @import "../../shared/memorial.wxss";
+@import "../../shared/planet.wxss";

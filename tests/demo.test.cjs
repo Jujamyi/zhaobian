@@ -50,7 +50,7 @@ test('native page filters, picker and collection work using mocked platform', ()
 test('browser scripts compile and all local script files exist', () => {
   const html=fs.readFileSync(path.join(root,'demo/index.html'),'utf8');
   for(const match of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) new vm.Script(match[1]);
-  for(const match of html.matchAll(/<script src="([^"]+)"/g)) assert.ok(fs.existsSync(path.join(root,'demo',match[1])));
+  for(const match of html.matchAll(/(?:<script src|<link rel="stylesheet" href)="([^"]+)"/g)) assert.ok(fs.existsSync(path.join(root,'demo',match[1].split('?')[0])));
   assert.ok(!/https?:\/\//.test(html),'Preview should work offline');
 });
 test('collection is shared between native community and profile tabs', () => {
