@@ -1,0 +1,47 @@
+# 微信身份与云端基本档案（原型迭代）
+
+## 范围与技术
+
+入口为「我的 → 微信登录与云档案」。用户主动连接后，以微信云开发原生 `wx.cloud.callFunction` 调用 `zhaobianPetsV1`。本轮采用 CloudBase 云函数和文档数据库验证跨设备基本档案，属于 PRD 中 NestJS、HTTP 会话方案之前的原型实现；没有实现自建服务器、手机登录、头像授权或自定义登录令牌。
+
+云函数每次从 `wx-server-sdk.getWXContext()` 取得可信 APPID、OPENID，组合后 SHA-256 得到内部用户编号。客户端提供的 OPENID、ownerId 不作为身份凭据，原始微信标识不返回客户端。连接身份只保存在内存；「返回本机模式」清除当前页面身份状态，不删除云端数据、不撤销微信账号授权。
+
+仅宠物名字、猫狗物种、品种、生日上传。每个账号最多100份基本档案。本机成长记录、照片、纪念页、星球外观不上传；云端档案与本机档案分别编辑，尚未实现自动双向同步。
+
+## 资源与部署
+
+- 环境：`cloud1-d1g2djlyr9a8e758d`，配置位于 `miniprogram/shared/cloud-config.js`，环境编号不是密钥。
+- 独立云函数：`cloudfunctions/zhaobianPetsV1`，依赖 `wx-server-sdk@4.0.2`。
+- 独立集合：`zhaobian_pet_accounts_v1`，只供云函数访问。
+- 在控制台创建集合，将权限设为「仅管理员可读写」，等效规则见函数目录 `database.rules.json`。此文件是配置说明，不会由函数部署自动应用。
+- 不修改环境内已有云函数或其他集合权限。
+
+先运行权限检查，确认客户端读、写都返回权限拒绝，再将函数 `deployment.js` 的 `storageEnabled` 设为 true 并部署。未启用时仅验证身份，所有存储操作返回 SETUP。
+
+```powershell
+$env:WECHAT_CLOUD_MODE='permissions'
+node scripts/wechat-cloud-smoke.cjs
+& 'C:\Program Files (x86)\Tencent\微信web开发者工具\cli.bat' cloud functions deploy --env cloud1-d1g2djlyr9a8e758d --paths 'C:\Users\ASUS\Desktop\爪边宠物\cloudfunctions\zhaobianPetsV1' --remote-npm-install --project 'C:\Users\ASUS\Desktop\爪边宠物\miniprogram'
+```
+
+项目 AppID 保留用户本地配置。部署通过绝对 `--paths` 指定函数，无需改写 `project.config.json`。开发者工具需登录且开启本机自动化端口9420。模拟器脚本依赖已安装的 miniprogram-automator；可用 `WECHAT_AUTOMATOR_DIR` 指定包路径。
+
+## 数据结构与并发
+
+一名用户一份文档：`_id/ownerId` 为用户编号，`schemaVersion:1`、递增 `revision`、`pets` 数组、`createdAt/updatedAt` ISO 时间。宠物为 `{id,name,species,breed,birthday}`，服务端白名单清洗字段，复用本机校验规则。
+
+接口 action 为 identity、list、save、remove、import。除 identity 外，客户端传入上一次身份的 expectedUserId，服务端与当前微信身份比较。修改同时要求 expectedRevision 匹配。数据库更新包含 `_id + ownerId + revision` 条件，以一次原子更新处理并发；首次创建使用固定文档编号防止竞争创建。其他设备修改会返回 CONFLICT，不覆盖数据。
+
+新建宠物使用 requestId 派生稳定编号，重试不会重复新增。编辑失败保留输入；编辑中刷新会展示最新云端字段并保留当前输入，用户核对后再次保存。删除仅作用于当前账号指定的云端基本档案。
+
+## 迁移交互
+
+「预览本机档案迁移」仅读取本机，显示数量和名字；确认弹窗后才上传。确认时再次检查本机基本档案未变化，且使用预览时云端 revision。每个本机档案编号与当前用户组合生成稳定云端编号，重复迁移跳过已存在项，保留云端编辑。整批校验、容量检查通过后才写入，失败不部分迁移。本机数据始终保留，迁移前建议使用现有备份功能。
+
+## 验证
+
+`node --test tests/*.test.cjs` 覆盖服务端账号隔离、并发冲突、迁移去重、字段限制、错误隐藏、客户端协议及页面输入保留。模板测试编译原生 WXML/WXSS。
+
+`scripts/wechat-cloud-smoke.cjs` 权限模式以随机测试编号检查读写拒绝，不读取业务档案；若意外允许测试写入，只清理该次测试文档并失败。`WECHAT_CLOUD_MODE=crud` 使用真实微信身份，通过页面执行新增、编辑、重进读取，再经云函数删除该次随机测试档案；不会迁移本机档案。报告保存在忽略提交的 `artifacts/wechat-smoke/cloud-*.json`。
+
+模拟器通过不代表 iOS、Android 与双手机切换均已验收。后续真机验证应检查同一微信基本档案一致、不同微信互不可见，以及断网保存后输入保留。完整云备份、纪念资料同步、账号删除和服务端数据恢复属于后续迭代。

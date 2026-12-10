@@ -10,7 +10,8 @@
     "pages/community-edit/index",
     "pages/store-detail/index",
     "pages/memorial/index",
-    "pages/backup/index"
+    "pages/backup/index",
+    "pages/account/index"
   ],
   "window": {
     "navigationBarTitleText": "爪边",
