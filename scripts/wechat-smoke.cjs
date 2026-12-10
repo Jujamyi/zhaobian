@@ -34,6 +34,7 @@ async function tap(page,selector){assert.equal(selector,'button');await page.cal
 async function screenshot(name){await mp.screenshot({path:path.join(output,name+'.png')});}
 async function cleanup(){
   // Read the latest payload and remove only IDs created by this run. Never clear storage.
+  if(!petId){try{const data=await read(petsKey);const own=data&&data.pets.find(p=>p.name===marker||p.name===marker+'改');if(own)petId=own.id;}catch(error){report.cleanup.push({key:petsKey,status:'failed',message:error.message});}}
   for(const [key,field,id] of [[postsKey,'posts',postId],[petsKey,'pets',petId],[matchKey,'history',matchId]]){
     if(!id)continue;
     try{const data=await read(key);if(!data)continue;data[field]=data[field].filter(x=>x.id!==id);if(key===petsKey){data.events=(data.events||[]).filter(e=>e.petId!==id);if(data.memorials)data.memorials=data.memorials.filter(m=>m.petId!==id);}if(key===postsKey)data.favorites=(data.favorites||[]).filter(x=>x!==id);await mp.callWxMethod('setStorageSync',key,JSON.stringify(data));report.cleanup.push({key,status:'passed'});}catch(error){report.cleanup.push({key,status:'failed',message:error.message});}
@@ -77,17 +78,21 @@ async function cleanup(){
    await p.setData({answers,error:''});await p.callMethod('next');assert.equal(await p.data('step'),1);await p.callMethod('next');assert.equal(await p.data('step'),2);await p.callMethod('next');assert.equal(await p.data('view'),'result');const record=await p.data('record');matchId=record.id;report.testDraft={answers,step:2};assert.equal(record.result.outcome,'defer');assert.equal(record.result.candidates.length,0);await screenshot('matching-result');await p.callMethod('showHistory');assert.ok((await p.data('history')).some(x=>x.id===matchId));
   });
   await check('memorial preview private save edit and persistent reload',async()=>{
+   report.stage='open profile';
    await mp.switchTab('/pages/profile/index');
+   report.stage='create test pet';
    if(!petId){let p=await mp.navigateTo('/pages/pet-edit/index');await input(p,'input[data-field="name"]',marker);await p.callMethod('save');p=await current('pages/profile/index');petId=(await until(async()=>(await p.data('pets')).find(x=>x.name===marker),'memorial test pet')).id;}
+   report.stage='create test growth';
    let p=await mp.navigateTo('/pages/growth/index?petId='+encodeURIComponent(petId));
    if(!(await p.data('events')).length){await p.callMethod('add');await p.setData({note:'一起晒太阳'});await p.callMethod('save');}
-   const eventId=(await p.data('events'))[0].id;await mp.switchTab('/pages/planet/index');p=await mp.navigateTo('/pages/memorial/index?petId='+encodeURIComponent(petId)+'&edit=1');
+   const eventId=(await p.data('events'))[0].id;report.stage='open memorial editor';await mp.switchTab('/pages/planet/index');p=await mp.navigateTo('/pages/memorial/index?petId='+encodeURIComponent(petId)+'&edit=1');
    await p.setData({title:''});await p.callMethod('save');assert.ok(await p.data('error'));await p.setData({title:marker+'的回忆',message:'谢谢你，陪我走过这些日子。'});await p.callMethod('select',{detail:{value:[eventId]}});
    const before=await read(petsKey);await p.callMethod('preview');assert.equal(await p.data('mode'),'preview');assert.deepEqual(await read(petsKey),before);assert.equal((await p.data('record')).memories.length,1);
    await p.callMethod('back');await p.callMethod('save');assert.equal(await p.data('mode'),'detail');let record=await p.data('record');assert.equal(record.visibility,'private');assert.equal(record.memories[0].sourceEventId,eventId);await screenshot('memorial-private');
    await p.callMethod('edit');await p.setData({title:marker+'珍藏'});await p.callMethod('save');await mp.navigateBack();p=await mp.navigateTo('/pages/memorial/index?id='+encodeURIComponent(record.id));record=await p.data('record');assert.equal(record.title,marker+'珍藏');assert.equal(record.memories.length,1);
    await mp.navigateBack();p=await mp.switchTab('/pages/planet/index');assert.ok((await p.data('memorials')).some(m=>m.id===record.id));
-   const sky=await p.data('sky');await p.callMethod('changeSky',{currentTarget:{dataset:{page:sky.pageCount-1}}});assert.ok((await p.data('sky')).nodes.some(n=>n.id===record.id));await p.callMethod('toggleMotion');assert.equal(await p.data('motion'),false);await screenshot('planet-paused');await p.callMethod('toggleMotion');assert.equal(await p.data('motion'),true);await screenshot('planet-2d');await p.callMethod('enterStar',{currentTarget:{dataset:{id:record.id}}});p=await current('pages/memorial/index');assert.equal((await p.data('record')).id,record.id);
+   report.stage='planet viewport';const sky=await p.data('sky');await p.callMethod('changeSky',{currentTarget:{dataset:{page:sky.pageCount-1}}});assert.ok((await p.data('sky')).nodes.some(n=>n.id===record.id));await p.callMethod('toggleMotion');assert.equal(await p.data('motion'),false);await screenshot('planet-paused');await p.callMethod('toggleMotion');assert.equal(await p.data('motion'),true);
+   await p.callMethod('zoom',{currentTarget:{dataset:{delta:.25}}});assert.equal(await p.data('zoomLabel'),125);await p.callMethod('touchStart',{touches:[{clientX:50,clientY:150}]});await p.callMethod('touchMove',{touches:[{clientX:85,clientY:175}]});await p.callMethod('touchEnd',{touches:[]});assert.ok((await p.data('camera')).x>0);await p.callMethod('enterStar',{currentTarget:{dataset:{id:record.id}}});assert.equal(await p.data('openingId'),'');assert.equal((await mp.currentPage()).path,'pages/planet/index');await screenshot('planet-zoomed');await p.callMethod('resetView');assert.equal(await p.data('zoomLabel'),100);assert.equal((await p.data('camera')).x,0);await screenshot('planet-2d');await p.callMethod('enterStar',{currentTarget:{dataset:{id:record.id}}});p=await current('pages/memorial/index');assert.equal((await p.data('record')).id,record.id);
   });
   await check('runtime has no uncaught app exceptions',async()=>{assert.deepEqual(report.exceptions,[]);assert.deepEqual(report.warnings.filter(x=>x.level==='error'),[]);});
  }catch(error){report.failure={message:error.message,stack:String(error.stack).split('\n').slice(0,5)};process.exitCode=1;console.error('FAIL '+error.message);}

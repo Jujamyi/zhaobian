@@ -32,3 +32,11 @@
 @keyframes pet-world-drift{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 @keyframes pet-star-breathe{0%,100%{opacity:.4}50%{opacity:.8}}
 @media (prefers-reduced-motion:reduce){.pet-world-orb,.pet-sky-stars{animation:none}.pet-world-orb::after{transition:none}}
+.pet-sky{touch-action:none;user-select:none;cursor:grab}
+.pet-sky:active{cursor:grabbing}
+.pet-sky-stage{position:absolute;inset:0;transform-origin:50% 50%}
+.pet-sky-label,.pet-sky-bottom{pointer-events:none;z-index:1}
+.pet-view-controls{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:12px 0 8px;font-size:11px;color:#667558}
+.pet-view-button{margin:0;border:1px solid #d9dfcf;border-radius:20px;background:#f8f7f2;padding:9px 13px;font-size:11px;line-height:1.5;color:#506448}
+.pet-view-button::after{border:0}.pet-view-button[disabled]{opacity:.4}
+.pet-view-hint{font-size:10px;line-height:1.8;text-align:center;color:#7b866e;margin:8px 0}
