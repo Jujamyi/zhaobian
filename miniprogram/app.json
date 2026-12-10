@@ -5,7 +5,8 @@
     "pages/match/index",
     "pages/planet/index",
     "pages/profile/index",
-    "pages/pet-edit/index"
+    "pages/pet-edit/index",
+    "pages/growth/index"
   ],
   "window": {
     "navigationBarTitleText": "爪边",

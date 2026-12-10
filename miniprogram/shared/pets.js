@@ -16,24 +16,54 @@
     return {name,species:input.species,breed,birthday};
   }
   function createStore(adapter){
-    function list(){
+    function read(){
       const raw=adapter.getItem(key);
-      if(raw===null||raw===undefined||raw==='')return [];
+      if(raw===null||raw===undefined||raw==='')return {version:1,pets:[],events:[]};
       let data;try{data=JSON.parse(raw);}catch(e){throw new Error('本地档案读取失败，请保留数据并联系支持');}
       if(!data||data.version!==1||!Array.isArray(data.pets))throw new Error('本地档案版本无法读取');
       const ids=new Set();
-      return data.pets.map(p=>{if(!p||typeof p.id!=='string'||!p.id||ids.has(p.id))throw new Error('本地档案记录异常');ids.add(p.id);return Object.assign({},validate(p),{id:p.id});});
+      const pets=data.pets.map(p=>{if(!p||typeof p.id!=='string'||!p.id||ids.has(p.id))throw new Error('本地档案记录异常');ids.add(p.id);return Object.assign({},validate(p),{id:p.id});});
+      const events=data.events===undefined?[]:data.events;
+      if(!Array.isArray(events))throw new Error('成长记录读取失败');
+      const eventIds=new Set();
+      for(const e of events){if(!e||typeof e.id!=='string'||!e.id||eventIds.has(e.id)||!ids.has(e.petId))throw new Error('成长记录关联异常');eventIds.add(e.id);validateEvent(e);}
+      return {version:1,pets,events};
     }
-    function persist(pets){adapter.setItem(key,JSON.stringify({version:1,pets}));return pets;}
+    function list(){return read().pets;}
+    function persist(data){adapter.setItem(key,JSON.stringify(data));return data.pets;}
     function save(input,id){
-      const fields=validate(input),pets=list();
+      const fields=validate(input),data=read(),pets=data.pets;
       if(id){const i=pets.findIndex(p=>p.id===id);if(i<0)throw new Error('档案已不存在，请返回刷新');pets[i]=Object.assign({id},fields);}
       else pets.push(Object.assign({id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12)},fields));
-      return persist(pets);
+      return persist(data);
     }
-    function remove(id){const pets=list();if(!pets.some(p=>p.id===id))throw new Error('档案已不存在');return persist(pets.filter(p=>p.id!==id));}
-    return {list,save,remove};
+    function remove(id){const data=read();if(!data.pets.some(p=>p.id===id))throw new Error('档案已不存在');data.pets=data.pets.filter(p=>p.id!==id);data.events=data.events.filter(e=>e.petId!==id);return persist(data);}
+    function events(petId){const data=read();if(!data.pets.some(p=>p.id===petId))throw new Error('宠物档案已不存在');return data.events.filter(e=>e.petId===petId).sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));}
+    function saveEvent(petId,input,id){
+      const fields=validateEvent(input),data=read();
+      if(!data.pets.some(p=>p.id===petId))throw new Error('宠物档案已不存在');
+      if(id){const i=data.events.findIndex(e=>e.id===id&&e.petId===petId);if(i<0)throw new Error('成长记录已不存在');data.events[i]={...fields,id,petId};}
+      else data.events.push({...fields,id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12),petId});
+      persist(data);
+    }
+    function removeEvent(petId,id){const data=read();if(!data.events.some(e=>e.id===id&&e.petId===petId))throw new Error('成长记录已不存在');data.events=data.events.filter(e=>!(e.id===id&&e.petId===petId));persist(data);}
+    return {list,save,remove,events,saveEvent,removeEvent};
   }
-  const api={validate,createStore,key};
+  function validateEvent(input){
+    if(!['daily','weight'].includes(input.type))throw new Error('请选择日常或体重记录');
+    if(!input.date)throw new Error('请选择记录日期');
+    try{validate({name:'校验',species:'cat',birthday:input.date});}catch(error){throw new Error('记录日期需要有效且不能晚于今天');}
+    const note=String(input.note||'').trim();
+    if(Array.from(note).length>1000)throw new Error('记录文字最多1000个字');
+    if(input.type==='daily'&&!note)throw new Error('写下一点今天的小事吧');
+    let weight=null;
+    if(input.type==='weight'){
+      const raw=String(input.weight??'').trim();
+      if(!/^\d+(\.\d{1,2})?$/.test(raw)||Number(raw)<=0||Number(raw)>300)throw new Error('体重需大于0且不超过300 kg，最多两位小数');
+      weight=Number(raw);
+    }
+    return {type:input.type,date:input.date,note,weight};
+  }
+  const api={validate,validateEvent,createStore,key};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Pets=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

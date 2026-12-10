@@ -18,8 +18,8 @@ test('like toggle is reversible without inflating counts', () => {
 });
 test('native app routes and tab routes point to complete pages', () => {
   const app = JSON.parse(fs.readFileSync(path.join(root,'miniprogram/app.json')));
-  assert.equal(app.pages.length, 6);
-  assert.equal(new Set(app.pages).size, 6);
+  assert.equal(app.pages.length, 7);
+  assert.equal(new Set(app.pages).size, 7);
   for(const tab of app.tabBar.list) assert.ok(app.pages.includes(tab.pagePath));
   for(const page of app.pages) for(const ext of ['js','json','wxml']) {
     const file = path.join(root,'miniprogram',`${page}.${ext}`);
