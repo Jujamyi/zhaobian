@@ -1,13 +1,14 @@
+<import src="../../shared/memorial-scene.wxml" />
 <view class="page">
-  <view class="kicker">ALWAYS A PLACE FOR YOU</view><view class="title">把回忆，慢慢安放。</view>
-  <view class="planet"><view class="moon">✧</view><view>每一份陪伴，都值得被珍藏。</view></view>
-  <view class="copy muted">纪念页仅保存在本机，不公开、不分享。创建页面不会改变宠物状态。</view>
+  <view class="memorial-eyebrow">A PLACE FOR EVERY MEMORY</view><view class="title">把回忆，慢慢安放。</view>
+  <template is="memorial-scene" data="{{coverTitle:'小小爪印，一整个世界。',coverNote:'愿每一次想起，都是温暖的。'}}" />
+  <view class="memorial-footnote">创建纪念页不会改变宠物状态。<view>仅本机保存，不公开、不分享。</view></view>
   <view wx:if="{{loadError}}" class="card copy">{{error}}<view class="muted">原始数据未被覆盖，请勿清理本地存储。</view></view>
   <block wx:else>
-    <view wx:if="{{!pets.length}}" class="card copy">先建立宠物档案，再整理专属回忆。<view class="button" bindtap="profile">去添加宠物</view></view>
-    <view wx:else class="card copy"><view class="section">从宠物档案创建或编辑</view><view wx:for="{{pets}}" wx:key="id" class="button" data-id="{{item.id}}" bindtap="edit">{{item.name}}的纪念页</view></view>
-    <view class="section">我的私密纪念页</view>
-    <view wx:if="{{!memorials.length}}" class="card copy">还没有纪念页。由你决定何时创建，也可以只保留成长档案。</view>
-    <view wx:for="{{memorials}}" wx:key="id" class="card copy"><text class="badge">私密 · 本机保存</text><view class="section">{{item.title}}</view><view class="muted">{{item.petName}} · {{item.memories.length}}条回忆</view><view class="button" data-id="{{item.id}}" bindtap="view">查看纪念页</view></view>
+    <view wx:if="{{!pets.length}}" class="memorial-empty"><view class="memorial-empty-title">从一个名字，开始珍藏。</view>先建立宠物档案，再整理专属回忆。<button class="memorial-primary" bindtap="profile">去添加宠物</button></view>
+    <view wx:else><view class="memorial-form-label">为谁整理一份专属回忆？</view><button wx:for="{{pets}}" wx:key="id" class="memorial-secondary" data-id="{{item.id}}" bindtap="edit">{{item.name}}的纪念页</button></view>
+    <view class="memorial-section-head"><text>我的纪念册</text><text class="memorial-count">{{memorials.length}} 份珍藏</text></view>
+    <view wx:if="{{!memorials.length}}" class="memorial-empty"><view class="memorial-empty-title">留一页，给共同的时光。</view>还没有纪念页。由你决定何时创建，<view>也可以只保留成长档案。</view></view>
+    <view wx:for="{{memorials}}" wx:key="id" class="memorial-card"><text class="memorial-private">私密 · 本机保存</text><view class="memorial-card-title">{{item.title}}</view><view class="memorial-card-summary">给 {{item.petName}} · 珍藏 {{item.memories.length}} 条成长足迹</view><button class="memorial-primary" data-id="{{item.id}}" bindtap="view">翻开这份回忆 ↗</button><button class="memorial-secondary" data-id="{{item.petId}}" bindtap="edit">编辑纪念页</button></view>
   </block>
 </view>

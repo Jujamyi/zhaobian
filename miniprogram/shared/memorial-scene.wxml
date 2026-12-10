@@ -1,0 +1,7 @@
+<template name="memorial-scene">
+  <view class="memorial-scene">
+    <view aria-hidden="true"><view class="memorial-stars">✦ · ✧ · ✦</view><view class="memorial-orbit"></view><view class="memorial-orbit memorial-orbit-two"></view><view class="memorial-world"></view><view class="memorial-paw"><view class="memorial-paw-pad"></view><view class="memorial-toe"></view><view class="memorial-toe memorial-toe-two"></view><view class="memorial-toe memorial-toe-three"></view><view class="memorial-toe memorial-toe-four"></view></view></view>
+    <view class="memorial-scene-copy"><view class="memorial-scene-title">{{coverTitle}}</view><view class="memorial-scene-note">{{coverNote}}</view></view>
+    <view class="memorial-scene-stamp">TOGETHER, ALWAYS.</view>
+  </view>
+</template>

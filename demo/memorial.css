@@ -1,0 +1,52 @@
+.memorial-eyebrow{font-size:10px;letter-spacing:3px;color:#818875;margin-bottom:10px}
+.memorial-scene{position:relative;isolation:isolate;overflow:hidden;border-radius:22px;min-height:218px;background:radial-gradient(ellipse at 75% 80%,#56736b 0%,#314e47 45%,#213a34 100%);color:#fbf4df;margin:18px 0 24px;padding:28px 24px;box-sizing:border-box}
+.memorial-orbit{position:absolute;width:270px;height:130px;border:1px solid #b8c9aa40;border-radius:50%;right:-90px;top:46px;transform:rotate(-30deg)}
+.memorial-orbit-two{width:300px;height:240px;right:-125px;top:-15px;transform:rotate(20deg)}
+.memorial-world{position:absolute;right:-18px;bottom:-54px;width:190px;height:190px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#f0e4c5,#d7c598 55%,#95a082);box-shadow:0 0 50px #d8d2ac22}
+.memorial-world::after{content:'';position:absolute;width:115px;height:65px;border-radius:50%;background:#667e6545;right:0;bottom:47px;transform:rotate(-28deg)}
+.memorial-stars{position:absolute;inset:18px 20px auto;color:#dce4c4;font-size:12px;letter-spacing:25px;white-space:nowrap;opacity:.65;pointer-events:none}
+.memorial-scene-copy{position:relative;z-index:1;max-width:72%;padding-top:26px}
+.memorial-scene-title{font-size:25px;line-height:1.55;font-family:Georgia,'Songti SC','SimSun',serif;letter-spacing:1px;margin:0 0 10px;font-weight:400;overflow-wrap:anywhere}
+.memorial-scene-note{font-size:11px;color:#d7e0cc;line-height:1.9;letter-spacing:1px}
+.memorial-scene-stamp{position:absolute;bottom:20px;left:24px;color:#d7ddc6;font-size:9px;letter-spacing:3px}
+.memorial-paw{position:absolute;width:40px;height:40px;right:50px;bottom:56px;transform:rotate(-12deg)}
+.memorial-paw-pad{position:absolute;width:24px;height:20px;border-radius:55% 55% 45% 45%;background:#536c57;left:8px;bottom:0}
+.memorial-toe{position:absolute;width:8px;height:11px;border-radius:50%;background:#536c57;top:3px;left:8px;transform:rotate(-15deg)}
+.memorial-toe-two{left:21px;top:1px;transform:rotate(10deg)}
+.memorial-toe-three{left:-2px;top:14px;transform:rotate(-32deg)}
+.memorial-toe-four{left:32px;top:13px;transform:rotate(30deg)}
+.memorial-book{clear:both;padding-top:16px;color:#30483e}
+.memorial-private{display:inline-block;border:1px solid #dce2d2;border-radius:20px;padding:6px 10px;font-size:10px;color:#59684f;background:#f0f2e8;line-height:1.5;letter-spacing:1px}
+.memorial-preview-label{margin:8px 0;padding:10px 12px;border-radius:10px;color:#80613b;background:#f0e7d6;font-size:12px}
+.memorial-dedication{text-align:center;font-size:11px;color:#7f886f;letter-spacing:2px;margin:27px 0 16px;overflow-wrap:anywhere}
+.memorial-letter{position:relative;background:#fffef8;border:1px solid #e7e4d7;border-radius:4px 18px 18px 18px;padding:26px 22px;margin:0 0 28px;box-shadow:0 5px 18px #4d583706}
+.memorial-letter::before{content:'';display:block;width:24px;height:2px;background:#c6a56e;margin:0 auto 20px}
+.memorial-letter-text{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;font-size:14px;line-height:2.15;letter-spacing:.4px;color:#455344}
+.memorial-letter-sign{display:block;text-align:right;font-size:10px;color:#8b917f;letter-spacing:2px;margin-top:22px}
+.memorial-section-head{display:flex;align-items:center;justify-content:space-between;margin:24px 0 18px;font-size:16px;letter-spacing:1px}
+.memorial-count{font-size:10px;letter-spacing:0;color:#818875}
+.memorial-timeline{margin-left:6px;padding-left:20px;border-left:1px solid #d4dbc8}
+.memorial-memory{position:relative;margin:0 0 15px;padding:18px;background:#fff;border:1px solid #e5e8dc;border-radius:14px}
+.memorial-memory::before{content:'';position:absolute;left:-25px;top:23px;width:7px;height:7px;border-radius:50%;background:#b3bd9c;box-shadow:0 0 0 4px #f8f7f2}
+.memorial-memory-date{font-size:10px;color:#7d866e;letter-spacing:.4px;margin-bottom:9px}
+.memorial-memory-text{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;line-height:1.9;font-size:13px;color:#455344}
+.memorial-weight{font-size:24px;font-family:Georgia,serif;color:#365647;margin:4px 0 10px}
+.memorial-empty{padding:23px 20px;border:1px dashed #d6dccb;border-radius:15px;text-align:center;background:#f1f3e9;color:#6c785d;font-size:12px;line-height:2}
+.memorial-empty-title{font-family:Georgia,'Songti SC','SimSun',serif;font-size:18px;color:#455b47;margin-bottom:8px}
+.memorial-footnote{font-size:10px;line-height:1.9;color:#818875;margin:18px 0;text-align:center;overflow-wrap:anywhere}
+.memorial-card{padding:19px;background:#fffef9;border:1px solid #e3e5d6;border-radius:17px;margin:14px 0;overflow:hidden}
+.memorial-card-title{font-size:18px;font-family:Georgia,'Songti SC','SimSun',serif;line-height:1.6;margin:13px 0 8px;overflow-wrap:anywhere;color:#30483e}
+.memorial-card-summary{font-size:11px;color:#79836b;margin-bottom:17px;overflow-wrap:anywhere}
+.memorial-actions{margin:24px 0 0}
+.memorial-primary{display:block;box-sizing:border-box;width:100%;border:0;border-radius:13px;background:#304e42;color:#fff;padding:14px 18px;font-size:13px;text-align:center;line-height:1.5;margin:12px 0;letter-spacing:1px}
+.memorial-secondary{display:block;box-sizing:border-box;width:100%;border:1px solid #dce1d2;border-radius:13px;background:#f8f7f2;color:#526548;padding:13px 18px;font-size:12px;text-align:center;line-height:1.5;margin:12px 0}
+.memorial-delete{display:block;box-sizing:border-box;width:100%;border:0;background:transparent;color:#8a7965;font-size:11px;line-height:1.5;padding:13px;margin:6px 0 0;text-align:center;text-decoration:underline}
+.memorial-primary::after,.memorial-secondary::after,.memorial-delete::after{border:0}
+.memorial-edit-heading{font-family:Georgia,'Songti SC','SimSun',serif;font-size:24px;line-height:1.6;margin:12px 0;color:#30483e}
+.memorial-form-label{display:block;font-size:12px;color:#536448;line-height:1.7;margin:23px 0 10px}
+.memorial-choice{display:block;box-sizing:border-box;padding:14px;border:1px solid #e2e5d8;border-radius:13px;margin:12px 0;background:#fffef9;font-size:12px;line-height:1.8;overflow-wrap:anywhere}
+.memorial-choice-text{display:block;margin-top:6px;font-size:11px;line-height:1.8;color:#7b856d;white-space:pre-wrap;word-break:break-word}
+.memorial-input{box-sizing:border-box;display:block;width:100%;min-height:46px;background:#efefe6;border:1px solid #e2e4d8;border-radius:12px;padding:12px;color:#30483e;font-family:inherit;font-size:13px;line-height:1.8}
+.memorial-textarea{height:160px}
+.memorial-input:focus{outline:2px solid #a2b18c;outline-offset:2px}
+.memorial-book .memorial-scene{margin-top:18px;min-height:244px}
