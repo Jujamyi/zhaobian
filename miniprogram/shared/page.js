@@ -3,6 +3,7 @@ const pets = require('./pets').createStore({getItem:k=>wx.getStorageSync(k),setI
 module.exports = function(tab) { return {
  data: {tab, posts:M.posts, stores:M.stores, shownPosts:M.posts, shownStores:M.stores, category:'全部', storeCategory:'全部', liked:{}, timeIndex:1, times:['少于30分钟','30分钟至2小时','2小时以上']},
  memorialPage(e){wx.navigateTo({url:'/pages/memorial/index?petId='+encodeURIComponent(e.currentTarget.dataset.id)+'&edit=1'});},
+ backup(){wx.navigateTo({url:'/pages/backup/index'});},
  growth(e){wx.navigateTo({url:'/pages/growth/index?petId='+encodeURIComponent(e.currentTarget.dataset.id)});},
  addPet(){wx.navigateTo({url:'/pages/pet-edit/index'});},
  editPet(e){wx.navigateTo({url:'/pages/pet-edit/index?id='+encodeURIComponent(e.currentTarget.dataset.id)});},

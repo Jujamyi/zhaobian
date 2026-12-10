@@ -50,3 +50,4 @@
 .memorial-textarea{height:160px}
 .memorial-input:focus{outline:2px solid #a2b18c;outline-offset:2px}
 .memorial-book .memorial-scene{margin-top:18px;min-height:244px}
+.memorial-primary[hidden]{display:none}

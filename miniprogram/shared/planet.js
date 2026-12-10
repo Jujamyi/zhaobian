@@ -6,8 +6,10 @@
   function defaultStyle(){return {version:1,theme:'forest',decoration:'none'};}
   function validateStyle(input){if(!input||!themes.some(t=>t.id===input.theme)||!decorations.some(d=>d.id===input.decoration))throw new Error('请选择已有的主题与装饰');return {version:1,theme:input.theme,decoration:input.decoration};}
   function createStyleStore(adapter){
-    function read(){const raw=adapter.getItem(styleKey);if(raw===null||raw===undefined||raw==='')return defaultStyle();try{const input=JSON.parse(raw);if(!input||input.version!==1)throw new Error('version');return validateStyle(input);}catch(error){throw new Error('星空外观读取失败，可恢复默认外观；纪念内容不受影响');}}
-    function write(style){adapter.setItem(styleKey,JSON.stringify(style));return style;}
+    const petsKey='zhaobian.pets.v1';
+    function container(){const raw=adapter.getItem(petsKey);try{const data=raw?JSON.parse(raw):null;return data&&data.version===1&&Array.isArray(data.pets)&&Object.prototype.hasOwnProperty.call(data,'planetStyle')?data:null;}catch(error){return null;}}
+    function read(){const data=container(),raw=data?JSON.stringify(data.planetStyle):adapter.getItem(styleKey);if(raw===null||raw===undefined||raw==='')return defaultStyle();try{const input=JSON.parse(raw);if(!input||input.version!==1)throw new Error('version');return validateStyle(input);}catch(error){throw new Error('星空外观读取失败，可恢复默认外观；纪念内容不受影响');}}
+    function write(style){const data=container();if(data){data.planetStyle=style;adapter.setItem(petsKey,JSON.stringify(data));}else adapter.setItem(styleKey,JSON.stringify(style));return style;}
     return {read,save(input){return write(validateStyle({...read(),...input}));},reset(){return write(defaultStyle());}};
   }
   function layout(memorials,index=0){
@@ -29,5 +31,5 @@
     function cancel(){origin=null;moved=false;suppress=false;}
     return {start,move,end,cancel,get:()=>({...view}),allowClick(){if(origin&&moved)return false;if(suppress){suppress=false;return false;}return true;},zoom(delta){cancel();view=camera({...view,scale:view.scale+delta});return {...view};},reset(){cancel();view=camera();return {...view};}};
   }
-  const api={layout,camera,createViewport,styleKey,themes,decorations,defaultStyle,createStyleStore};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.PetPlanet=api;
+  const api={layout,camera,createViewport,styleKey,themes,decorations,defaultStyle,createStyleStore,validateStyle};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.PetPlanet=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

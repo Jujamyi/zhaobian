@@ -36,7 +36,7 @@
         const selected=new Set();
         for(const memory of m.memories){if(!memory||selected.has(memory.sourceEventId)||!events.some(e=>e.id===memory.sourceEventId&&e.petId===m.petId))throw new Error('纪念回忆关联异常');validateEvent(memory);selected.add(memory.sourceEventId);}
       }
-      return {version:1,pets,events,memorials};
+      return {version:1,pets,events,memorials,...(data.planetStyle===undefined?{}:{planetStyle:data.planetStyle})};
     }
     function list(){return read().pets;}
     function persist(data){adapter.setItem(key,JSON.stringify(data));return data.pets;}
@@ -71,7 +71,7 @@
       persist(data);return getMemorial(id);
     }
     function removeMemorial(id){const data=read();if(!data.memorials.some(m=>m.id===id))throw new Error('纪念页已不存在');data.memorials=data.memorials.filter(m=>m.id!==id);persist(data);}
-    return {list,save,remove,events,saveEvent,removeEvent,memorials,getMemorial,previewMemorial,saveMemorial,removeMemorial};
+    return {list,save,remove,events,saveEvent,removeEvent,memorials,getMemorial,previewMemorial,saveMemorial,removeMemorial,snapshot:()=>read()};
   }
   function validateEvent(input){
     if(!['daily','weight'].includes(input.type))throw new Error('请选择日常或体重记录');
