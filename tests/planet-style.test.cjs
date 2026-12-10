@@ -1,0 +1,23 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+const planet=require('../demo/planet');
+const P=require('../demo/pets');
+function storage(){const data=new Map();return {data,getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};}
+test('planet appearance defaults and every supported combination persist independently',()=>{
+ const a=storage();a.setItem(P.key,'original pet payload');const styles=planet.createStyleStore(a);assert.deepEqual(styles.read(),planet.defaultStyle());assert.equal(a.getItem(planet.styleKey),null);for(const theme of planet.themes)for(const decoration of planet.decorations){styles.save({theme:theme.id,decoration:decoration.id});assert.deepEqual(planet.createStyleStore(a).read(),{version:1,theme:theme.id,decoration:decoration.id});}styles.save({theme:'forest'});assert.equal(styles.read().decoration,'clouds');assert.equal(a.getItem(P.key),'original pet payload');
+});
+test('unsupported or corrupt appearance never gets overwritten until explicit reset',()=>{
+ const a=storage(),s=planet.createStyleStore(a);s.save({theme:'night',decoration:'moon'});const original=a.getItem(planet.styleKey);for(const change of [{theme:'<script>'},{decoration:'unknown'}])assert.throws(()=>s.save(change));assert.equal(a.getItem(planet.styleKey),original);for(const raw of ['broken','null',JSON.stringify({version:2,theme:'forest',decoration:'none'}),JSON.stringify({version:1,theme:'bad',decoration:'none'})]){a.setItem(planet.styleKey,raw);assert.throws(()=>s.read());assert.throws(()=>s.save({theme:'forest'}));assert.equal(a.getItem(planet.styleKey),raw);}assert.deepEqual(s.reset(),planet.defaultStyle());assert.deepEqual(s.read(),planet.defaultStyle());
+});
+test('failed appearance writes preserve stored selection and unrelated data',()=>{
+ const a=storage(),s=planet.createStyleStore(a);s.save({theme:'dusk'});const before=a.getItem(planet.styleKey);const failing=planet.createStyleStore({...a,setItem:()=>{throw new Error('quota');}});assert.throws(()=>failing.save({theme:'night'}),/quota/);assert.throws(()=>failing.reset(),/quota/);assert.equal(a.getItem(planet.styleKey),before);assert.equal(s.read().theme,'dusk');
+});
+test('native appearance selection reloads without resetting camera or changing memorials',()=>{
+ const a=storage(),store=P.createStore(a),pet=store.save({name:'米粒',species:'cat'})[0];store.saveMemorial(pet.id,{title:'回忆'});const before=a.getItem(P.key);let page,confirmation;const wx={getStorageSync:a.getItem,setStorageSync:a.setItem,showModal:o=>{confirmation=o;}};const load=()=>{vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../miniprogram/pages/planet/index.js'),'utf8'),{require:n=>n.includes('pets')?P:planet,wx,Page:p=>{page=p;}});page.setData=function(update){Object.assign(this.data,update);};page.onShow();return page;};const p=load();p.zoom({currentTarget:{dataset:{delta:.25}}});p.chooseStyle({currentTarget:{dataset:{field:'theme',value:'night'}}});p.chooseStyle({currentTarget:{dataset:{field:'decoration',value:'moon'}}});assert.equal(p.data.zoomLabel,125);assert.equal(p.data.appearance.theme,'night');const q=load();assert.equal(q.data.appearance.decoration,'moon');q.resetStyle();confirmation.success({confirm:false});assert.equal(q.data.appearance.theme,'night');q.resetStyle();confirmation.success({confirm:true});assert.equal(q.data.appearance.theme,'forest');assert.equal(q.data.appearance.decoration,'none');assert.equal(a.getItem(P.key),before);
+});
+test('browser theme selection persists and reloads without changing memorial content',()=>{
+ const a=storage(),store=P.createStore(a),pet=store.save({name:'米粒',species:'cat'})[0];store.saveMemorial(pet.id,{title:'回忆'});const before=a.getItem(P.key);let click,rendered='';const load=()=>{const c={localStorage:a,PetUI:{store,escape:s=>String(s)},PetPlanet:planet,document:{addEventListener:(name,fn)=>{if(name==='click')click=fn;}},window:{},render:()=>{rendered=c.window.MemorialUI.home();}};vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../demo/memorial-ui.js'),'utf8'),c);return c.window.MemorialUI;};let ui=load();ui.home();const select=(field,value)=>click({target:{closest:()=>({dataset:{styleField:field,styleValue:value},hasAttribute:()=>false})}});select('theme','dusk');select('decoration','clouds');assert.ok(rendered.includes('pet-sky-dusk'));assert.ok(rendered.includes('pet-decoration-cloud'));ui=load();assert.ok(ui.home().includes('pet-sky-dusk'));assert.equal(a.getItem(P.key),before);a.setItem(planet.styleKey,'broken');const bad=load().home();assert.ok(bad.includes('星空外观读取失败'));assert.ok(bad.includes('米粒'));assert.equal(a.getItem(planet.styleKey),'broken');
+});

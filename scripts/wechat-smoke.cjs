@@ -9,6 +9,8 @@ const output=path.resolve(process.env.WECHAT_REPORT_DIR||'artifacts/wechat-smoke
 const marker='验收-'+Date.now().toString(36);
 const report={checks:[],exceptions:[],warnings:[],cleanup:[],device:'simulator',selection:process.env.WECHAT_SMOKE_ONLY||'all',startedAt:new Date().toISOString()};
 const petsKey='zhaobian.pets.v1',postsKey='zhaobian.community.v1',matchKey='zhaobian.matching.v1';
+const styleKey='zhaobian.planet-style.v1';
+let originalStyleRaw,lastTestStyle,styleObserved=false;
 let mp,petId,postId,matchId,originalDraft,originalMatchRaw,matchStorageObserved=false;
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function timed(promise,label,ms=15000){let timer;try{return await Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('SDK timeout: '+label)),ms);})]);}finally{clearTimeout(timer);}}
@@ -41,6 +43,7 @@ async function cleanup(){
   }
   if(matchStorageObserved){try{const data=await read(matchKey);if(data){const unchangedDraft=JSON.stringify(data.draft)===JSON.stringify(report.testDraft);if(unchangedDraft){data.draft=originalDraft||{answers:{},step:0};if(!originalMatchRaw&&data.history.length===0)await mp.callWxMethod('removeStorageSync',matchKey);else await mp.callWxMethod('setStorageSync',matchKey,JSON.stringify(data));}report.cleanup.push({key:'matching-draft',status:unchangedDraft?'passed':'skipped-concurrent-change'});}}catch(error){report.cleanup.push({key:'matching-draft',status:'failed',message:error.message});}}
   delete report.testDraft;
+  if(styleObserved&&lastTestStyle){try{const result=await mp.evaluate(key=>({value:wx.getStorageSync(key)}),styleKey);if(result.value===lastTestStyle){if(originalStyleRaw)await mp.callWxMethod('setStorageSync',styleKey,originalStyleRaw);else await mp.callWxMethod('removeStorageSync',styleKey);report.cleanup.push({key:styleKey,status:'passed'});}else report.cleanup.push({key:styleKey,status:'skipped-concurrent-change'});}catch(error){report.cleanup.push({key:styleKey,status:'failed',message:error.message});}}
 }
 (async()=>{
  fs.mkdirSync(output,{recursive:true});
@@ -81,7 +84,7 @@ async function cleanup(){
    report.stage='open profile';
    await mp.switchTab('/pages/profile/index');
    report.stage='create test pet';
-   if(!petId){let p=await mp.navigateTo('/pages/pet-edit/index');await input(p,'input[data-field="name"]',marker);await p.callMethod('save');p=await current('pages/profile/index');petId=(await until(async()=>(await p.data('pets')).find(x=>x.name===marker),'memorial test pet')).id;}
+   if(!petId){report.stage='navigate pet editor';let p=await mp.navigateTo('/pages/pet-edit/index');report.stage='fill test pet';await input(p,'input[data-field="name"]',marker);report.stage='save test pet';await p.callMethod('save');report.stage='read created test pet';p=await current('pages/profile/index');petId=(await until(async()=>(await p.data('pets')).find(x=>x.name===marker),'memorial test pet')).id;}
    report.stage='create test growth';
    let p=await mp.navigateTo('/pages/growth/index?petId='+encodeURIComponent(petId));
    if(!(await p.data('events')).length){await p.callMethod('add');await p.setData({note:'一起晒太阳'});await p.callMethod('save');}
@@ -92,7 +95,10 @@ async function cleanup(){
    await p.callMethod('edit');await p.setData({title:marker+'珍藏'});await p.callMethod('save');await mp.navigateBack();p=await mp.navigateTo('/pages/memorial/index?id='+encodeURIComponent(record.id));record=await p.data('record');assert.equal(record.title,marker+'珍藏');assert.equal(record.memories.length,1);
    await mp.navigateBack();p=await mp.switchTab('/pages/planet/index');assert.ok((await p.data('memorials')).some(m=>m.id===record.id));
    report.stage='planet viewport';const sky=await p.data('sky');await p.callMethod('changeSky',{currentTarget:{dataset:{page:sky.pageCount-1}}});assert.ok((await p.data('sky')).nodes.some(n=>n.id===record.id));await p.callMethod('toggleMotion');assert.equal(await p.data('motion'),false);await screenshot('planet-paused');await p.callMethod('toggleMotion');assert.equal(await p.data('motion'),true);
-   await p.callMethod('zoom',{currentTarget:{dataset:{delta:.25}}});assert.equal(await p.data('zoomLabel'),125);await p.callMethod('touchStart',{touches:[{clientX:50,clientY:150}]});await p.callMethod('touchMove',{touches:[{clientX:85,clientY:175}]});await p.callMethod('touchEnd',{touches:[]});assert.ok((await p.data('camera')).x>0);await p.callMethod('enterStar',{currentTarget:{dataset:{id:record.id}}});assert.equal(await p.data('openingId'),'');assert.equal((await mp.currentPage()).path,'pages/planet/index');await screenshot('planet-zoomed');await p.callMethod('resetView');assert.equal(await p.data('zoomLabel'),100);assert.equal((await p.data('camera')).x,0);await screenshot('planet-2d');await p.callMethod('enterStar',{currentTarget:{dataset:{id:record.id}}});p=await current('pages/memorial/index');assert.equal((await p.data('record')).id,record.id);
+   await p.callMethod('zoom',{currentTarget:{dataset:{delta:.25}}});assert.equal(await p.data('zoomLabel'),125);await p.callMethod('touchStart',{touches:[{clientX:50,clientY:150}]});await p.callMethod('touchMove',{touches:[{clientX:85,clientY:175}]});await p.callMethod('touchEnd',{touches:[]});assert.ok((await p.data('camera')).x>0);await p.callMethod('enterStar',{currentTarget:{dataset:{id:record.id}}});assert.equal(await p.data('openingId'),'');assert.equal((await mp.currentPage()).path,'pages/planet/index');await screenshot('planet-zoomed');await p.callMethod('resetView');assert.equal(await p.data('zoomLabel'),100);assert.equal((await p.data('camera')).x,0);
+   const original=await mp.evaluate(key=>({value:wx.getStorageSync(key)}),styleKey);originalStyleRaw=original.value;styleObserved=true;
+   for(const [field,value] of [['theme','night'],['decoration','moon']]){const previous=await p.data('appearance');lastTestStyle=JSON.stringify({version:1,theme:field==='theme'?value:previous.theme,decoration:field==='decoration'?value:previous.decoration});await p.callMethod('chooseStyle',{currentTarget:{dataset:{field,value}}});assert.equal((await p.data('appearance'))[field],value);assert.equal(await p.data('styleError'),'');}
+   await mp.switchTab('/pages/community/index');p=await mp.switchTab('/pages/planet/index');assert.equal((await p.data('appearance')).theme,'night');assert.equal((await p.data('appearance')).decoration,'moon');await screenshot('planet-style');await screenshot('planet-2d');await p.callMethod('enterStar',{currentTarget:{dataset:{id:record.id}}});p=await current('pages/memorial/index');assert.equal((await p.data('record')).id,record.id);
   });
   await check('runtime has no uncaught app exceptions',async()=>{assert.deepEqual(report.exceptions,[]);assert.deepEqual(report.warnings.filter(x=>x.level==='error'),[]);});
  }catch(error){report.failure={message:error.message,stack:String(error.stack).split('\n').slice(0,5)};process.exitCode=1;console.error('FAIL '+error.message);}

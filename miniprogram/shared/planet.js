@@ -1,5 +1,15 @@
 (function(root){
   const size=4;
+  const styleKey='zhaobian.planet-style.v1';
+  const themes=Object.freeze([{id:'forest',label:'静谧森林'},{id:'dusk',label:'温柔暮色'},{id:'night',label:'深蓝星夜'}].map(Object.freeze));
+  const decorations=Object.freeze([{id:'none',label:'纯净星空'},{id:'moon',label:'一弯月亮'},{id:'clouds',label:'轻柔云朵'}].map(Object.freeze));
+  function defaultStyle(){return {version:1,theme:'forest',decoration:'none'};}
+  function validateStyle(input){if(!input||!themes.some(t=>t.id===input.theme)||!decorations.some(d=>d.id===input.decoration))throw new Error('请选择已有的主题与装饰');return {version:1,theme:input.theme,decoration:input.decoration};}
+  function createStyleStore(adapter){
+    function read(){const raw=adapter.getItem(styleKey);if(raw===null||raw===undefined||raw==='')return defaultStyle();try{const input=JSON.parse(raw);if(!input||input.version!==1)throw new Error('version');return validateStyle(input);}catch(error){throw new Error('星空外观读取失败，可恢复默认外观；纪念内容不受影响');}}
+    function write(style){adapter.setItem(styleKey,JSON.stringify(style));return style;}
+    return {read,save(input){return write(validateStyle({...read(),...input}));},reset(){return write(defaultStyle());}};
+  }
   function layout(memorials,index=0){
     const ordered=memorials.slice().sort((a,b)=>a.createdAt.localeCompare(b.createdAt)||a.id.localeCompare(b.id));
     const total=ordered.length,pageCount=Math.max(1,Math.ceil(total/size));
@@ -19,5 +29,5 @@
     function cancel(){origin=null;moved=false;suppress=false;}
     return {start,move,end,cancel,get:()=>({...view}),allowClick(){if(origin&&moved)return false;if(suppress){suppress=false;return false;}return true;},zoom(delta){cancel();view=camera({...view,scale:view.scale+delta});return {...view};},reset(){cancel();view=camera();return {...view};}};
   }
-  const api={layout,camera,createViewport};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.PetPlanet=api;
+  const api={layout,camera,createViewport,styleKey,themes,decorations,defaultStyle,createStyleStore};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.PetPlanet=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

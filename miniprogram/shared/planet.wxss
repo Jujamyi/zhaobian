@@ -40,3 +40,23 @@
 .pet-view-button{margin:0;border:1px solid #d9dfcf;border-radius:20px;background:#f8f7f2;padding:9px 13px;font-size:11px;line-height:1.5;color:#506448}
 .pet-view-button::after{border:0}.pet-view-button[disabled]{opacity:.4}
 .pet-view-hint{font-size:10px;line-height:1.8;text-align:center;color:#7b866e;margin:8px 0}
+.pet-sky-dusk{background:radial-gradient(ellipse at 50% 100%,#a57d82,#645366 60%,#3d354d)}
+.pet-sky-night{background:radial-gradient(ellipse at 50% 100%,#455d81,#283958 60%,#1a2642)}
+.pet-decoration{position:absolute;inset:0;pointer-events:none;z-index:0}
+.pet-decoration-moon{position:absolute;width:43px;height:43px;right:36px;top:47px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fcf2c9,#c9b889);box-shadow:0 0 30px #e5d9ab28}
+.pet-decoration-moon::after{content:'';position:absolute;width:35px;height:35px;top:-4px;right:-4px;border-radius:50%;background:#304944}
+.pet-sky-dusk .pet-decoration-moon::after{background:#524459}.pet-sky-night .pet-decoration-moon::after{background:#23324f}
+.pet-decoration-cloud{position:absolute;width:98px;height:23px;border-radius:40px;background:#d6e1dc25;left:20px;bottom:60px;transform:rotate(-6deg)}
+.pet-decoration-cloud::before{content:'';position:absolute;width:43px;height:38px;left:16px;bottom:0;background:#d6e1dc25;border-radius:50%}
+.pet-decoration-cloud::after{content:'';position:absolute;width:32px;height:30px;left:49px;bottom:2px;background:#d6e1dc25;border-radius:50%}
+.pet-decoration-cloud-two{left:auto;right:12px;top:65px;bottom:auto;transform:scale(.7) rotate(10deg)}
+.pet-style-panel{padding:16px;border:1px solid #e0e4d6;border-radius:16px;background:#fffef8;margin:14px 0}
+.pet-style-title{font-size:13px;color:#42593f;margin:0 0 12px}
+.pet-style-options{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 16px}
+.pet-style-option{margin:0;border:1px solid #dce1d2;border-radius:20px;background:transparent;padding:9px 12px;font-size:11px;line-height:1.5;color:#5c6c50}
+.pet-style-option::after{border:0}.pet-style-chosen{background:#e6ecdb;border-color:#7e9474;color:#304d36}
+.pet-style-swatch{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;background:#446a5b}
+.pet-style-swatch-dusk{background:#a37e8f}.pet-style-swatch-night{background:#48628b}
+.pet-style-note{font-size:10px;color:#7b866e;line-height:1.8}
+.pet-style-error{font-size:11px;color:#8d593e;line-height:1.8;margin:10px 0}
+.pet-style-reset{border:0;background:transparent;font-size:10px;color:#6b7960;text-decoration:underline;padding:10px 0;margin:0;line-height:1.5}.pet-style-reset::after{border:0}
