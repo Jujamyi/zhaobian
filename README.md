@@ -22,6 +22,8 @@ python -m http.server 8766 --bind 127.0.0.1 --directory demo
 
 ## 检查
 
+原生编译检查与模拟器待验事项见 [微信小程序运行验收记录](docs/WECHAT_VALIDATION.md)。仅安装Node.js的环境不能完成微信平台验收。
+
 ```powershell
 node --test tests/*.test.cjs
 & .\tests\Test-Agents.ps1
