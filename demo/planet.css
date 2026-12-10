@@ -19,3 +19,16 @@
 .pet-sky-page-button{margin:0;border:1px solid #d9dfcf;border-radius:20px;background:transparent;padding:8px 15px;font-size:11px;line-height:1.5;color:#506448}
 .pet-sky-page-button[disabled]{opacity:.4}
 .pet-sky-page-button::after{border:0}
+.pet-world-orb{position:relative;animation:pet-world-drift 6s ease-in-out infinite;will-change:transform}
+.pet-world-sage{animation-delay:-1.5s}.pet-world-rose{animation-delay:-3s}.pet-world-mist{animation-delay:-4.5s}
+.pet-sky-stars{animation:pet-star-breathe 7s ease-in-out infinite}
+.pet-world-orb::after{content:'';position:absolute;inset:-9px;border:1px solid #f6e4b8;border-radius:50%;opacity:0;transform:scale(.85);pointer-events:none}
+.pet-world-node:active .pet-world-orb,.pet-world-selected .pet-world-orb{animation-play-state:paused;box-shadow:0 0 32px #f4e5b766,inset -6px -8px 12px #455d4a25}
+.pet-world-node:active .pet-world-orb::after,.pet-world-selected .pet-world-orb::after{opacity:.85;transform:scale(1);transition:opacity .15s,transform .15s}
+.pet-sky-paused .pet-world-orb,.pet-sky-paused .pet-sky-stars{animation-play-state:paused}
+.pet-motion-bar{display:flex;align-items:center;justify-content:space-between;margin:10px 0 18px;font-size:10px;color:#748266}
+.pet-motion-toggle{margin:0;border:1px solid #d9dfcf;border-radius:20px;background:transparent;padding:8px 14px;font-size:11px;line-height:1.5;color:#506448}
+.pet-motion-toggle::after{border:0}
+@keyframes pet-world-drift{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes pet-star-breathe{0%,100%{opacity:.4}50%{opacity:.8}}
+@media (prefers-reduced-motion:reduce){.pet-world-orb,.pet-sky-stars{animation:none}.pet-world-orb::after{transition:none}}

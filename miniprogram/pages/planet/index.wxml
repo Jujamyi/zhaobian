@@ -3,12 +3,13 @@
   <view class="memorial-footnote">创建纪念页不会改变宠物状态。<view>仅本机保存，不公开、不分享。</view></view>
   <view wx:if="{{loadError}}" class="card copy">{{error}}<view class="muted">原始数据未被覆盖，请勿清理本地存储。</view></view>
   <block wx:else>
-    <view class="pet-sky" aria-label="2D宠物星球">
+    <view class="pet-sky {{!motion || !sceneVisible ? 'pet-sky-paused' : ''}}" aria-label="2D宠物星球">
       <view class="pet-sky-stars" aria-hidden="true">· ✧ · ✦ · ✧</view><view class="pet-sky-line" aria-hidden="true"></view><view class="pet-sky-line pet-sky-line-two" aria-hidden="true"></view><view class="pet-sky-label">OUR LITTLE UNIVERSE</view>
-      <button wx:for="{{sky.nodes}}" wx:key="id" class="pet-world-node" style="left:{{item.x}}%;top:{{item.y}}%" data-id="{{item.id}}" bindtap="view" aria-label="进入{{item.petName}}的纪念页"><view class="pet-world-orb pet-world-{{item.theme}}" aria-hidden="true">✧</view><view class="pet-world-name">{{item.petName}}</view><view class="pet-world-count">{{item.count}} 条回忆 · 点击进入</view></button>
+      <button wx:for="{{sky.nodes}}" wx:key="id" class="pet-world-node {{openingId === item.id ? 'pet-world-selected' : ''}}" style="left:{{item.x}}%;top:{{item.y}}%" data-id="{{item.id}}" bindtap="enterStar" aria-label="进入{{item.petName}}的纪念页"><view class="pet-world-orb pet-world-{{item.theme}}" aria-hidden="true">✧</view><view class="pet-world-name">{{item.petName}}</view><view class="pet-world-count">{{openingId === item.id ? '正在打开回忆…' : item.count + ' 条回忆 · 点击进入'}}</view></button>
       <view wx:if="{{!sky.nodes.length}}" class="pet-sky-empty"><view class="pet-sky-empty-orb" aria-hidden="true">✧</view>这里，留给你们共同的时光。<view>保存第一份纪念页，点亮一颗专属星球。</view></view>
       <view class="pet-sky-bottom">{{sky.nodes.length ? '每一颗星球，都通向一份回忆。' : '静静等你，慢慢珍藏。'}}</view>
     </view>
+    <view class="pet-motion-bar"><text>轻轻浮动，慢慢想起。</text><button class="pet-motion-toggle" bindtap="toggleMotion">{{motion ? '暂停动效' : '开启动效'}}</button></view>
     <view wx:if="{{sky.pageCount > 1}}" class="pet-sky-pagination"><button class="pet-sky-page-button" data-page="{{sky.page - 1}}" disabled="{{sky.page === 0}}" bindtap="changeSky">上一片星空</button><text>{{sky.page + 1}} / {{sky.pageCount}}</text><button class="pet-sky-page-button" data-page="{{sky.page + 1}}" disabled="{{sky.page === sky.pageCount - 1}}" bindtap="changeSky">下一片星空</button></view>
     <view wx:if="{{!pets.length}}" class="memorial-empty"><view class="memorial-empty-title">从一个名字，开始珍藏。</view>先建立宠物档案，再整理专属回忆。<button class="memorial-primary" bindtap="profile">去添加宠物</button></view>
     <view wx:else><view class="memorial-form-label">为谁整理一份专属回忆？</view><button wx:for="{{pets}}" wx:key="id" class="memorial-secondary" data-id="{{item.id}}" bindtap="edit">{{item.name}}的纪念页</button></view>
