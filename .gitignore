@@ -2,3 +2,4 @@ miniprogram/project.private.config.json
 node_modules/
 *.log
 __pycache__/
+artifacts/wechat-smoke/
