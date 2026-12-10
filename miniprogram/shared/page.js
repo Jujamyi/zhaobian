@@ -15,7 +15,7 @@ module.exports = function(tab) { return {
  time(e){this.setData({timeIndex:Number(e.detail.value)});},
  match(){const r=M.recommend([15,60,180][this.data.timeIndex]);wx.showModal({title:r.title,content:r.text,showCancel:false});},
  memorial(){wx.showModal({title:'谢谢你，来过我的世界',content:'纪念页示例：保存共同的照片、平凡的小事，以及想慢慢说的话。仅自己可见。',confirmText:'点亮星星',success:r=>{if(r.confirm)wx.showToast({title:'温暖的回忆已点亮',icon:'none'});}});},
- favorites(){const titles=M.posts.filter(p=>this.data.liked[p.id]).map(p=>p.title).join('；');wx.showModal({title:'本次演示收藏',content:titles||'去社区收藏一份喜欢的经验吧。',showCancel:false});},
+ favorites(){try{const titles=(typeof wx.getStorageSync==='function'?require('./community').createStore({getItem:k=>wx.getStorageSync(k),setItem:(k,v)=>wx.setStorageSync(k,v)},M.posts).list().filter(p=>p.favorite):M.posts.filter(p=>this.data.liked[p.id])).map(p=>p.title).join('；');wx.showModal({title:'社区收藏',content:titles||'去社区收藏一份喜欢的经验吧。',showCancel:false});}catch(error){wx.showToast({title:error.message,icon:'none'});}},
  pet(){wx.showModal({title:'米粒的成长档案',content:'金毛 · 2岁 · 在世。档案编辑和持久保存将在下一轮实现。',showCancel:false});},
  placeholder(){wx.showToast({title:'框架预览，编辑功能后续实现',icon:'none'});}
 }; };
