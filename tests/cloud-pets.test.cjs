@@ -19,6 +19,12 @@ test('identity is trusted per request and scoped by app and user',async()=>{
   f.setContext({OPENID:42,APPID:'app-a'});assert.equal((await f.handler({action:'identity',OPENID:'spoof'})).code,'AUTH');
 });
 test('disabled deployment allows identity but never accesses storage',async()=>{const f=fixture(false),s=await session(f);assert.equal(s.identity.storageEnabled,false);assert.equal((await s.call('list')).code,'SETUP');assert.equal(f.calls,0);});
+test('enabled deployment advertises cloud storage and permits authenticated list',async()=>{
+  const {storageEnabled}=require('../cloudfunctions/zhaobianPetsV1/deployment');
+  assert.equal(storageEnabled,true);
+  const f=fixture(storageEnabled),s=await session(f);assert.equal(s.identity.storageEnabled,true);
+  const result=await s.call('list');assert.equal(result.ok,true);assert.equal(result.revision,0);assert.deepEqual(result.pets,[]);
+});
 test('CRUD persists revisions; stale and foreign edits do not overwrite',async()=>{
   const f=fixture(),a=await session(f);let r=await a.call('save',{input:pet,requestId:'request-0001',expectedRevision:0});assert.equal(r.revision,1);const id=r.pets[0].id;
   assert.equal((await a.call('save',{input:{...pet,name:'覆盖'},id,expectedRevision:0})).code,'CONFLICT');

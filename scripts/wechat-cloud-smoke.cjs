@@ -6,7 +6,7 @@ const automator=require(process.env.WECHAT_AUTOMATOR_DIR||'C:/Users/ASUS/AppData
 const config=require('../miniprogram/shared/cloud-config');
 const mode=process.env.WECHAT_CLOUD_MODE||'permissions';
 const out=path.resolve('artifacts/wechat-smoke/cloud-'+mode+'.json');
-const marker='cloud-check-'+Date.now().toString(36);
+const marker='cloud-'+Date.now().toString(36);
 let mp,createdId;
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function bounded(promise){let timer;try{return await Promise.race([promise,new Promise((_,reject)=>timer=setTimeout(()=>reject(new Error('SDK timeout')),20000))]);}finally{clearTimeout(timer);}}
