@@ -7,7 +7,7 @@ const {createClient}=require('../miniprogram/shared/cloud-pets');
 const pet={name:'豆豆',species:'dog',breed:'',birthday:''};
 function fixture(enabled=true){
   const docs=new Map();let context={OPENID:'person-a',APPID:'app-a'},calls=0;
-  const repo={async get(id){calls++;return docs.has(id)?structuredClone(docs.get(id)):null;},async commit(id,rev,pets,time){const old=docs.get(id);if((old?old.revision:0)!==rev)return false;docs.set(id,{ownerId:id,schemaVersion:1,revision:rev+1,pets:structuredClone(pets),updatedAt:time});return true;}};
+  const repo={async get(id){calls++;return docs.has(id)?structuredClone(docs.get(id)):null;},async commit(id,rev,pets,time,events){const old=docs.get(id);if((old?old.revision:0)!==rev)return false;docs.set(id,{ownerId:id,schemaVersion:1,revision:rev+1,pets:structuredClone(pets),events:structuredClone(events),updatedAt:time});return true;}};
   const handler=createHandler(repo,{getIdentity:()=>context,storageEnabled:enabled});
   return {handler,docs,repo,setContext:v=>context=v,get calls(){return calls;}};
 }
@@ -71,6 +71,34 @@ test('migration preview and cancellation never upload or modify local data',asyn
   let uploads=0;const raw=JSON.stringify({version:1,pets:[{...pet,id:'p1'}],events:[],memorials:[]});const f=pageFixture({importPets:async()=>{uploads++;}},raw);f.page.previewMigration();assert.equal(f.page.data.migration.count,1);assert.equal(uploads,0);f.page.confirmMigration();await f.modal.success({confirm:false});assert.equal(uploads,0);
 });
 test('cloud validation domain matches local domain',()=>assert.equal(fs.readFileSync('cloudfunctions/zhaobianPetsV1/pets.js','utf8').replace(/\r\n/g,'\n'),fs.readFileSync('demo/pets.js','utf8').replace(/\r\n/g,'\n')));
+test('cloud growth CRUD survives pet edits and cascades only with its own pet',async()=>{
+  const f=fixture(),s=await session(f);let r=await s.call('import',{items:[{...pet,id:'one'},{...pet,id:'two'}],expectedRevision:0});const [a,b]=r.pets;
+  const input={type:'daily',date:'2026-01-01',note:'散步'};r=await s.call('saveEvent',{petId:a.id,input,requestId:'growth-0001',expectedRevision:1});assert.equal(r.events.length,1);const id=r.events[0].id;
+  assert.equal((await s.call('removeEvent',{petId:b.id,id,expectedRevision:2})).code,'NOT_FOUND');
+  r=await s.call('saveEvent',{petId:a.id,id,input:{...input,type:'weight',weight:'3.25'},expectedRevision:2});assert.equal(r.events[0].weight,3.25);
+  r=await s.call('save',{id:a.id,input:{...pet,name:'改名'},expectedRevision:3});assert.equal(r.events.length,1);
+  r=await s.call('remove',{id:b.id,expectedRevision:4});assert.equal(r.events.length,1);
+  r=await s.call('removeEvent',{petId:a.id,id,expectedRevision:5});assert.equal(r.events.length,0);
+  r=await s.call('saveEvent',{petId:a.id,input,requestId:'growth-0002',expectedRevision:6});assert.equal(r.events.length,1);
+  r=await s.call('remove',{id:a.id,expectedRevision:7});assert.equal(r.events.length,0);
+});
+test('cloud growth validates ownership, stale revisions, retries and invalid fields',async()=>{
+  const f=fixture(),s=await session(f);const p=await s.call('save',{input:pet,requestId:'growth-pet01',expectedRevision:0}),petId=p.pets[0].id;
+  const req={petId,input:{type:'weight',date:'2026-01-01',note:'',weight:'2.33'},requestId:'growth-0001',expectedRevision:1};
+  for(const input of [{...req.input,weight:'2.333'},{...req.input,weight:0},{...req.input,date:'2026-02-30'},{...req.input,type:'daily',note:''}])assert.equal((await s.call('saveEvent',{...req,input})).code,'INVALID');
+  const results=await Promise.all([s.call('saveEvent',req),s.call('saveEvent',req)]);assert.equal(results.filter(x=>x.ok).length,1);assert.equal((await s.call('saveEvent',{...req,expectedRevision:2})).code,'CONFLICT');
+  f.setContext({APPID:'app-a',OPENID:'outsider'});const other=await session(f);assert.equal((await other.call('saveEvent',{...req,expectedRevision:0})).code,'NOT_FOUND');assert.deepEqual((await other.call('list')).events,[]);
+});
+test('cloud growth refuses corrupt associations and excessive records',async()=>{
+  const f=fixture(),s=await session(f);const r=await s.call('save',{input:pet,requestId:'growth-pet01',expectedRevision:0}),petId=r.pets[0].id,doc=f.docs.get(s.identity.userId);
+  const input={type:'daily',date:'2026-01-01',note:'日常'};doc.events=[{...input,id:'event1',petId:'missing'}];assert.equal((await s.call('list')).code,'DATA');
+  doc.events=Array.from({length:200},(_,i)=>({...input,id:'e'+i,petId}));const x=await s.call('saveEvent',{petId,input,requestId:'growth-limit',expectedRevision:1});assert.equal(x.code,'LIMIT');assert.equal(doc.events.length,200);
+});
+test('cloud growth page preserves failed input and shows latest record on conflict refresh',async()=>{
+  let definition;const client={login:async()=>({storageEnabled:true}),list:async()=>({revision:8,pets:[{...pet,id:'p'}],events:[{id:'e',petId:'p',type:'daily',date:'2026-01-01',note:'其他设备'}]}),saveEvent:async()=>{throw new Error('版本冲突');}};
+  vm.runInNewContext(fs.readFileSync('miniprogram/pages/cloud-growth/index.js','utf8'),{wx:{},Page:p=>definition=p,require:()=>({createClient:()=>client}),Date,Math,Error,Number});
+  const p={...definition,data:structuredClone(definition.data),setData(x){Object.assign(this.data,x);},alive:true,petId:'p'};await p.refresh();p.edit({currentTarget:{dataset:{id:'e'}}});p.data.note='我的输入';await p.save();assert.equal(p.data.editor,true);assert.equal(p.data.note,'我的输入');await p.refresh();assert.equal(p.editRevision,8);assert.match(p.data.notice,/其他设备/);assert.equal(p.data.note,'我的输入');
+});
 test('database adapter scopes CAS update and replaces arrays instead of merging',async()=>{
   const predicates=[],updates=[];let main,context={APPID:'test-app',OPENID:'test-person'},stored=null;
   const collection={where:q=>{predicates.push(q);return {limit:()=>({get:async()=>({data:stored?[stored]:[]})}),update:async x=>{updates.push(x);return {stats:{updated:0}};}};},add:async({data})=>{stored=data;}};

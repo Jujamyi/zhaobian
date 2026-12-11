@@ -11,7 +11,8 @@
     "pages/store-detail/index",
     "pages/memorial/index",
     "pages/backup/index",
-    "pages/account/index"
+    "pages/account/index",
+    "pages/cloud-growth/index"
   ],
   "window": {
     "navigationBarTitleText": "爪边",

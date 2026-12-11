@@ -1,0 +1,27 @@
+<view class="page">
+  <view class="title">{{petName}}的成长时间线</view>
+  <view class="badge">微信云端保存 · 按记录日期从新到旧排列</view>
+  <view wx:if="{{error}}" class="section small" style="color:#b3553a">{{error}}</view>
+  <view wx:if="{{notice}}" class="card copy">{{notice}}</view><button disabled="{{busy}}" loading="{{busy}}" bindtap="refresh">刷新云端记录（编辑时保留输入）</button><block wx:if="{{!loadError}}">
+    <view wx:if="{{editor}}" class="card copy">
+      <view class="section small">记录类型</view>
+      <picker range="{{types}}" value="{{typeIndex}}" data-field="typeIndex" bindchange="field"><view class="input">{{types[typeIndex]}} ▾</view></picker>
+      <view class="section small">发生日期 *</view>
+      <picker mode="date" value="{{date}}" data-field="date" bindchange="field"><view class="input">{{date}} ▾</view></picker>
+      <block wx:if="{{typeIndex==1}}"><view class="section small">体重 kg *</view><input class="input" type="digit" value="{{weight}}" data-field="weight" bindinput="field" placeholder="0.01至300，最多两位小数"/></block>
+      <view class="section small">{{typeIndex==0?'今天的小事 *':'备注（选填）'}}</view>
+      <textarea class="input" style="width:auto" maxlength="2000" value="{{note}}" data-field="note" bindinput="field" placeholder="记下一点共同的小事"/>
+      <button class="button" disabled="{{busy}}" loading="{{busy}}" bindtap="save">保存记录</button><button disabled="{{busy}}" bindtap="cancel">返回时间线</button>
+    </view>
+    <block wx:else>
+      <view class="button" bindtap="add">＋ 添加成长记录</view>
+      <view wx:if="{{!events.length}}" class="card copy">还没有记录。记下一次散步、一顿好饭或今天的体重吧。</view>
+      <view wx:for="{{events}}" wx:key="id" class="card copy">
+        <view class="tag">{{item.date}} · {{item.type==='weight'?'体重':'日常'}}</view>
+        <view wx:if="{{item.type==='weight'}}" class="section">{{item.weight}} kg</view>
+        <view class="muted" style="white-space:pre-wrap">{{item.note}}</view>
+        <view class="row"><button size="mini" data-id="{{item.id}}" bindtap="edit">编辑记录</button><button size="mini" data-id="{{item.id}}" bindtap="remove">删除记录</button></view>
+      </view>
+    </block>
+  </block>
+</view>
