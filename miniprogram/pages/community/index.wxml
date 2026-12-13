@@ -20,6 +20,7 @@
           <view class="cover" style="height:{{item.height}}rpx">
             <image wx:if="{{item.photo}}" mode="aspectFill" src="data:image/jpeg;base64,{{item.photo}}"/>
             <image wx:else mode="aspectFill" src="/assets/archive/{{item.art}}-cover.svg"/>
+            <text wx:if="{{item.photoCount>1}}" class="quantity">{{item.photoCount}} 张</text>
             <text class="category">{{item.category}}</text>
           </view>
           <view class="copy">

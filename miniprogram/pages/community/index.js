@@ -39,7 +39,7 @@ Page({
        const art=p.art==='cat'||(!p.art&&p.category==='用品实测')?'cat':'dog';
        const split=Math.ceil(length/2);
        const caption=balance?p.title.slice(0,split)+'\n'+p.title.slice(split):p.title;
-       return {...p,column,height,caption,art,author:p.own?'我':p.author||'爪边用户'};
+       return {...p,column,height,caption,art,photoCount:p.photo?1+(p.extraPhotos||[]).length:0,author:p.own?'我':p.author||'爪边用户'};
      });
      this.setData({shownPosts:cards,busy:false,error:''});
    }catch(e){this.setData({shownPosts:[],busy:false,error:e.message});}

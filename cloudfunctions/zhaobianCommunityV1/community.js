@@ -11,7 +11,21 @@
       if(!/^\d+$/.test(String(input.usageDays))||Number(input.usageDays)<1||Number(input.usageDays)>36500)throw new Error('用品实测请填写1至36500的整数使用天数');
       usageDays=Number(input.usageDays);
     }
-    return {title,text,category:input.category,commercial:input.commercial,usageDays};
+    const fields={title,text,category:input.category,commercial:input.commercial,usageDays};
+    if(input.photo!==undefined||input.extraPhotos!==undefined){
+      const photo=input.photo===undefined?'':input.photo;
+      const extra=input.extraPhotos===undefined?[]:input.extraPhotos;
+      if(!Array.isArray(extra)||extra.length>2||(!photo&&extra.length))throw Error('每篇最多添加 3 张照片，第一张为封面');
+      const photos=photo===''?[]:[photo,...extra];
+      let total=0;
+      for(const value of photos){
+        if(typeof value!=='string'||(total+=value.length)>65536||value.length%4||
+          !/^[/]9j[/][A-Za-z0-9+/]+={0,2}$/.test(value))throw Error('照片过大或无效，请重新选择照片');
+      }
+      fields.photo=photo;
+      if(extra.length)fields.extraPhotos=extra;
+    }
+    return fields;
   }
   function createStore(adapter,seeds){
     const seedPosts=(seeds||[]).map(p=>({...p,id:String(p.id),own:false,commercial:'no',usageDays:p.category==='用品实测'?14:null}));
@@ -31,7 +45,7 @@
     }
     function save(input,id){
       const fields=validate(input),data=read();
-      if(id){const p=data.posts.find(p=>p.id===id);if(!p)throw new Error('只能编辑本机发布的内容');Object.assign(p,fields,{updatedAt:new Date().toISOString()});}
+      if(id){const p=data.posts.find(p=>p.id===id);if(!p)throw new Error('只能编辑本机发布的内容');if(input.photo!==undefined)delete p.extraPhotos;Object.assign(p,fields,{updatedAt:new Date().toISOString()});}
       else data.posts.push({...fields,id:'local-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12),createdAt:new Date().toISOString()});
       persist(data);
     }

@@ -28,7 +28,7 @@ async function interact(repo,event,context){
       const posts=await Promise.all(rows.slice(0,8).map(async row=>{
         const p=await parent(row);
         return {id:row._id,date:row.createdAt.slice(0,10),category:scope==='report'?'举报':'评论',
-          title:p?p.title:'原帖已不可见',text:row.text,original:p?p.text:'',photo:p?p.photo:'',missing:!p};
+          title:p?p.title:'原帖已不可见',text:row.text,original:p?p.text:'',photo:p?p.photo:'',extraPhotos:p&&p.extraPhotos||[],missing:!p};
       }));
       return {ok:true,posts,more:rows.length>8};
     }

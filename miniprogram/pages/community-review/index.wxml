@@ -19,7 +19,8 @@
     <view class="row"><text class="category">{{item.category}}</text><text class="muted">{{item.date}}</text></view>
     <view class="headline">{{item.title}}</view>
     <view wx:if="{{scope==='post'}}" class="disclosure">{{item.commercial==='yes'?'商业合作':'非商业合作'}}{{item.usageDays?' · 使用 '+item.usageDays+' 天':''}}</view>
-    <image wx:if="{{item.photo}}" mode="widthFix" class="photo" src="data:image/jpeg;base64,{{item.photo}}" data-id="{{item.id}}" bindload="photoLoaded" binderror="photoError"/>
+    <image wx:if="{{item.photo}}" mode="widthFix" class="photo" src="data:image/jpeg;base64,{{item.photo}}" data-id="{{item.id}}" data-index="0" bindload="photoLoaded" binderror="photoError"/>
+    <image wx:for="{{item.extraPhotos}}" wx:for-item="photo" wx:for-index="n" mode="widthFix" class="photo" src="data:image/jpeg;base64,{{photo}}" data-id="{{item.id}}" data-index="{{n+1}}" bindload="photoLoaded" binderror="photoError"/>
     <view wx:if="{{item.original}}" class="feedback">原帖 · {{item.original}}</view>
     <view class="body">{{scope==='report'?'举报原因 · ':scope==='comment'?'评论 · ':''}}{{item.text}}</view>
     <view class="feedback" wx:if="{{item.reason}}">审核反馈 · {{item.reason}}</view>

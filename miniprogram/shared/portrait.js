@@ -13,7 +13,7 @@ function describe(pet,now=new Date()){
   }
   return {...pet,age,days};
 }
-function thumbnail(page,path,journal=false){
+function thumbnail(page,path,journal=false,edge=480,maxLength=65536){
   return new Promise((resolve,reject)=>{
     const fail=()=>reject(new Error('照片处理失败，请换一张重试'));
     wx.createSelectorQuery().in(page).select('#avatarCanvas').node(result=>{
@@ -25,7 +25,7 @@ function thumbnail(page,path,journal=false){
         image.onload=()=>{
           try{
             const size=Math.min(image.width,image.height);
-            const scale=Math.min(1,480/Math.max(image.width,image.height));
+            const scale=Math.min(1,edge/Math.max(image.width,image.height));
             const width=journal?Math.max(1,Math.round(image.width*scale)):160;
             const height=journal?Math.max(1,Math.round(image.height*scale)):160;
             canvas.width=width;canvas.height=height;
@@ -35,7 +35,13 @@ function thumbnail(page,path,journal=false){
             else ctx.drawImage(image,(image.width-size)/2,(image.height-size)/2,size,size,0,0,160,160);
             wx.canvasToTempFilePath({canvas,destWidth:width,destHeight:height,fileType:'jpg',quality:journal?0.64:0.75,
               success:res=>wx.getFileSystemManager().readFile({filePath:res.tempFilePath,encoding:'base64',
-                success:r=>{try{resolve(journal?Pets.validatePhoto(r.data):Pets.validateAvatar(r.data));}catch(e){reject(e);}},fail}),fail},page);
+                success:r=>{
+                  if(journal&&r.data.length>maxLength&&edge>160){
+                    resolve(thumbnail(page,path,true,Math.max(160,Math.floor(edge*0.72)),maxLength));
+                    return;
+                  }
+                  if(journal&&r.data.length>maxLength){reject(Error('照片过大，请换一张重试'));return;}
+                  try{resolve(journal?Pets.validatePhoto(r.data):Pets.validateAvatar(r.data));}catch(e){reject(e);}},fail}),fail},page);
           }catch(e){fail();}
         };
         image.src=path;

@@ -11,6 +11,7 @@
     </view>
     <image wx:if="{{post.photo}}" class="hero-photo" mode="widthFix" src="data:image/jpeg;base64,{{post.photo}}"/>
     <image wx:else class="hero-art" mode="aspectFill" src="/assets/archive/{{post.art}}-cover.svg"/>
+    <image wx:for="{{post.extraPhotos}}" class="hero-photo" style="margin-top:16rpx" mode="widthFix" src="data:image/jpeg;base64,{{item}}"/>
     <view class="context">{{post.category}} · {{post.commercial==='yes'?'商业合作':'非商业合作'}}{{post.usageDays?' · 使用 '+post.usageDays+' 天':''}}</view>
     <view class="headline">{{post.title}}</view>
     <view class="body">{{post.text}}</view>

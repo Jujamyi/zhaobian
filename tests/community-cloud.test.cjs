@@ -64,14 +64,14 @@ test('cancelled publication never uploads and submission only sends the selected
   const file=require.resolve('../miniprogram/pages/community-edit/index');
   t.after(()=>{delete global.wx;delete global.Page;delete require.cache[file];});
   global.Page=p=>page=p;
-  global.wx={showModal:o=>modal=o,navigateBack(){},cloud:{init(){},async callFunction({data}){
+  global.wx={getStorageSync(){},removeStorageSync(){},showModal:o=>modal=o,navigateBack(){},cloud:{init(){},async callFunction({data}){
     calls++;assert.deepEqual(data.input,input);return {result:{ok:true}};
   }}};
   require(file);
   page.setData=d=>Object.assign(page.data,d);
   page.getOpenerEventChannel=()=>({emit:event=>submitted=event==='submitted'});
   page.onLoad({cloud:'1'});
-  page.setData({...input,categoryIndex:1,commercialIndex:1,private:'do not publish'});
+  page.setData({...input,photos:[input.photo],categoryIndex:1,commercialIndex:1,private:'do not publish'});
   page.save();
   await modal.success({confirm:false});
   assert.equal(calls,0);
@@ -260,4 +260,28 @@ test('cloud interaction controls reload counts and remove a saved post without a
   await feed.onShow();
   assert.equal(feed.data.shownPosts.length,0);
   assert.equal(page.data.working,false);
+});
+
+test('three photos survive retries, review, feed, and saved list in original order',async()=>{
+  const {a,b,admins,moderator,docs}=fixture();
+  admins.push((await moderator({action:'mine'})).accountId);
+  const extraPhotos=['/9j/AA==','/9j/BA=='];
+  const post={...submit,input:{...input,extraPhotos}};
+  for(const invalid of [null,'bad',[...extraPhotos,input.photo],[''],['/9j/'+'a'.repeat(65532)]]){
+    assert.equal((await a({...submit,input:{...input,extraPhotos:invalid}})).ok,false);
+  }
+  const {id}=await a(post);
+  assert.equal((await a(post)).id,id);
+  assert.equal((await a(submit)).ok,false);
+  const [row]=(await moderator({action:'reviewList',status:'pending'})).posts;
+  assert.deepEqual(row.extraPhotos,extraPhotos);
+  const decision={action:'moderate',decision:'approved',id,createdAt:docs.get(id).createdAt};
+  assert.equal((await moderator(decision)).ok,false);
+  assert.equal((await moderator({...decision,photoCount:3})).ok,true);
+  await b({action:'favorite',id,enabled:true});
+  for(const action of ['feed','favorites']){
+    const [result]=(await b({action})).posts;
+    assert.equal(result.photo,input.photo);
+    assert.deepEqual(result.extraPhotos,extraPhotos);
+  }
 });

@@ -1,11 +1,47 @@
-<view class="page"><view class="title">{{cloud?'分享给爪边社区':'写一篇本机经验'}}</view><view class="section small">标题 *</view><input class="input" value="{{title}}" maxlength="80" data-field="title" bindinput="field" placeholder="1至40个字"/><view class="section small">分类 *</view><picker range="{{categories}}" value="{{categoryIndex}}" data-field="categoryIndex" bindchange="field"><view class="input">{{categories[categoryIndex]}} ▾</view></picker><view class="section small">正文 *</view><textarea class="input" style="width:auto" value="{{text}}" maxlength="6000" data-field="text" bindinput="field" placeholder="1至3000个字"/><block wx:if="{{categoryIndex==1}}"><view class="section small">使用天数 *</view><input class="input" type="number" value="{{usageDays}}" data-field="usageDays" bindinput="field" placeholder="正整数天数"/></block><view class="section small">是否存在商业合作 *</view><picker range="{{commercials}}" value="{{commercialIndex}}" data-field="commercialIndex" bindchange="field"><view class="input">{{commercials[commercialIndex]}} ▾</view></picker><block wx:if="{{cloud}}">
-  <canvas type="2d" id="avatarCanvas" style="position:fixed;left:-600px;top:0;width:480px;height:480px"/>
-  <image wx:if="{{photo}}" mode="widthFix" style="width:100%;margin-top:24rpx;border-radius:24rpx" src="data:image/jpeg;base64,{{photo}}"/>
+<view class="page editor">
   <view class="row">
-    <button class="secondary" bindtap="choosePhoto" disabled="{{busy}}">{{photo?'更换照片':'＋ 添加一张照片'}}</button>
-    <button class="secondary" wx:if="{{photo}}" bindtap="removePhoto" disabled="{{busy}}">移除</button>
+    <view class="heading">{{preview?'发布预览':cloud?'社区投稿':'本机手记'}}</view>
+    <button wx:if="{{preview}}" disabled="{{busy}}" bindtap="resume">返回编辑</button>
+    <button wx:elif="{{draftStatus}}" disabled="{{busy}}" bindtap="discard">放弃草稿</button>
   </view>
-</block>
-<view wx:if="{{error}}" class="section small" style="color:#b3553a">{{error}}</view>
-<button class="button" disabled="{{busy||loadError}}" loading="{{busy}}" bindtap="save">{{cloud?'提交审核':'保存到本机社区'}}</button>
-<view class="muted">{{cloud?'审核通过后匿名公开。请勿上传含个人信息的照片。':'仅本机可见，不会自动上传。'}}返回上一页将放弃未保存内容。</view></view>
+  <block wx:if="{{!preview}}">
+    <view class="hint">{{draftStatus||'编辑后自动保存到本机'}} · {{cloud?'提交后进入审核':'仅自己可见'}}</view>
+    <view class="paper">
+      <input class="headline" value="{{title}}" maxlength="80" data-field="title" bindinput="field" placeholder="给这篇手记起个标题"/>
+      <textarea value="{{text}}" maxlength="6000" data-field="text" bindinput="field" placeholder="记录一次真实体验，有哪些发现想分享？"/>
+      <view class="row"><text class="label">照片 · {{photoCount}} / 3</text><text class="hint">第一张为封面</text></view>
+      <view class="strip">
+        <view wx:for="{{slots}}" wx:key="position" class="tile">
+          <image mode="aspectFill" src="data:image/jpeg;base64,{{photos[item.position]}}"/>
+          <button class="remove" data-index="{{item.position}}" data-action="remove" bindtap="changePhoto" aria-label="移除第{{item.position+1}}张">×</button>
+          <view wx:if="{{item.cover}}" class="cover-tag">封面</view>
+          <view wx:else class="order">
+            <button wx:if="{{item.canMove}}" data-index="{{item.position}}" data-action="left" bindtap="changePhoto">左移</button>
+            <button data-index="{{item.position}}" data-action="cover" bindtap="changePhoto">设封面</button>
+          </view>
+        </view>
+        <button wx:if="{{photoCount<3}}" class="add" disabled="{{busy}}" bindtap="choosePhoto">＋<view>添加照片</view></button>
+      </view>
+      <canvas type="2d" id="avatarCanvas" style="position:fixed;left:-600px;top:0;width:480px;height:480px"/>
+    </view>
+    <view class="label">经验分类</view>
+    <view class="choices">
+      <button wx:for="{{categories}}" wx:key="*this" class="{{categoryIndex==index?'chosen':''}}" data-field="categoryIndex" data-index="{{index}}" bindtap="select">{{item}}</button>
+    </view>
+    <view wx:if="{{categoryIndex==1}}" class="row days"><text>使用天数</text><input type="number" value="{{usageDays}}" data-field="usageDays" bindinput="field" placeholder="填写天数"/></view>
+    <view class="label">商业合作声明</view>
+    <view class="choices">
+      <button wx:for="{{commercials}}" wx:key="*this" wx:if="{{index>0}}" class="{{commercialIndex==index?'chosen':''}}" data-field="commercialIndex" data-index="{{index}}" bindtap="select">{{item}}</button>
+    </view>
+  </block>
+  <view wx:else class="paper">
+    <view class="hint">{{preview.category}} · {{preview.commercial==='yes'?'商业合作':'非商业合作'}}{{preview.usageDays?' · 使用 '+preview.usageDays+' 天':''}}</view>
+    <view class="headline">{{preview.title}}</view>
+    <image wx:for="{{photos}}" class="full" mode="widthFix" src="data:image/jpeg;base64,{{item}}"/>
+    <view class="body">{{preview.text}}</view>
+  </view>
+  <view wx:if="{{error}}" class="error">{{error}}</view>
+  <button wx:if="{{!preview}}" class="primary" disabled="{{busy||loadError}}" loading="{{busy}}" bindtap="previewPost">预览手记</button>
+  <button wx:else class="primary" disabled="{{busy}}" loading="{{busy}}" bindtap="save">{{cloud?'提交审核':'保存到本机社区'}}</button>
+  <view class="hint">{{cloud?'审核通过后匿名公开，请检查照片和文字中的私人信息。':'保存到本机的手记不会自动上传。'}}</view>
+</view>

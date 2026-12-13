@@ -10,6 +10,7 @@ Page({
   async load(){
     const ticket=this.ticket={};
     const {status,offset,scope}=this.data;
+    this.loadedPhotos=new Map();
     this.setData({busy:true,error:'',posts:[],more:false});
     try{
       const {posts,more}=await request(scope==='post'?'reviewList':'queue',{scope,status,offset});
@@ -40,7 +41,12 @@ Page({
   },
   photoLoaded(e){
     const index=this.data.posts.findIndex(p=>p.id===e.currentTarget.dataset.id);
-    if(index>=0)this.setData({['posts['+index+'].photoReady']:true});
+    if(index<0)return;
+    const post=this.data.posts[index];
+    const seen=this.loadedPhotos.get(post.id)||new Set();
+    seen.add(Number(e.currentTarget.dataset.index));
+    this.loadedPhotos.set(post.id,seen);
+    if(seen.size===1+(post.extraPhotos||[]).length)this.setData({['posts['+index+'].photoReady']:true});
   },
   photoError(e){
     const index=this.data.posts.findIndex(p=>p.id===e.currentTarget.dataset.id);
@@ -53,7 +59,7 @@ Page({
     if(!post||!actions[decision])return;
     const approve=decision==='approved',scope=this.data.scope;
     const target=scope==='post'?'投稿':scope==='comment'?'评论':decision==='hidden'?'被举报的原帖':'举报';
-    if(approve&&post.photo&&!post.photoReady)return;
+    if(approve&&post.photo&&(!post.photoReady||post.photoFailed))return;
     this.setData({busy:true});
     wx.showModal({
       title:actions[decision]+target+'？',
@@ -70,7 +76,7 @@ Page({
           wx.showToast({title:'请填写 1 至 120 字原因',icon:'none'});return;
         }
         try{
-          if(scope==='post')await request('moderate',{id,createdAt:post.createdAt,decision,reason});
+          if(scope==='post')await request('moderate',{id,createdAt:post.createdAt,decision,reason,photoCount:post.photo?1+(post.extraPhotos||[]).length:0});
           else await request('resolve',{scope,id,decision,reason});
           if(!this.active)return;
           wx.showToast({title:'已'+actions[decision]});

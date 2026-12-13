@@ -1,3 +1,29 @@
-.secondary{background:#e3ede2;font-size:26rpx;color:#275244;border-radius:44rpx;margin:24rpx 0 0;padding:8rpx 30rpx}
-button::after{border:none}
-.page .button{color:white;background:#285447;border-radius:48rpx;padding:12rpx;width:100%}
+.editor{padding:32rpx 32rpx calc(60rpx + env(safe-area-inset-bottom))}
+.editor button{margin:0;padding:0 16rpx;font-size:26rpx;line-height:76rpx;border-radius:26rpx;background:transparent;color:#476455;font-weight:500}
+.editor button::after{border:none}
+.heading{font-size:46rpx;font-weight:650}
+.hint{font-size:24rpx;line-height:1.75;color:#63776a}
+.paper{margin:26rpx 0;padding:28rpx;border-radius:32rpx;background:white;word-break:break-all}
+.headline{display:block;font-size:36rpx;font-weight:600;line-height:1.55;padding:14rpx 0 20rpx}
+input.headline{height:58rpx;border-bottom:1rpx solid #eaece6}
+.editor textarea,.body{font-size:29rpx;line-height:1.75;white-space:pre-wrap}
+.editor textarea{width:100%;height:204rpx;margin:24rpx 0}
+.strip,.choices,.order{display:flex;gap:14rpx}
+.strip{margin-top:18rpx}
+.tile,.strip .add{width:200rpx;position:relative}
+.tile image,.strip .add{display:block;height:200rpx;border-radius:22rpx}
+.tile image{width:100%}
+.strip .add{background:#eef3eb;font-size:52rpx;line-height:1.35;padding-top:42rpx;box-sizing:border-box}
+.add view{font-size:25rpx}
+.tile .remove{position:absolute;right:6rpx;top:6rpx;border-radius:50%;color:white;background:#142720ac;width:62rpx;line-height:62rpx;font-size:40rpx}
+.cover-tag,.order button{font-size:24rpx;padding:0;line-height:72rpx;text-align:center;color:#345c4b}
+.order{justify-content:center;gap:20rpx}
+.label{font-size:29rpx;font-weight:600}
+.choices{margin:16rpx 0 28rpx}
+.choices button{flex:1;background:#e9ede5;white-space:nowrap}
+.choices .chosen,.editor .primary{background:#285447;color:white}
+.days{margin-bottom:22rpx;background:white;padding:20rpx;border-radius:22rpx}
+.days input{text-align:right;width:250rpx}
+.editor .primary{margin:32rpx 0 12rpx;font-size:30rpx;line-height:94rpx;border-radius:50rpx}
+.error{color:#a33f28;margin-top:20rpx}
+.full{width:100%;border-radius:22rpx;margin-bottom:16rpx}

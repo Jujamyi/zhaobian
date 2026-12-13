@@ -5,11 +5,7 @@ const hash=s=>crypto.createHash('sha256').update(s).digest('hex');
 const kind='community.post.v1';
 function postFields(input){
   if(!input||typeof input.title!=='string'||typeof input.text!=='string')throw Error('请检查投稿内容');
-  const fields=validate(input);
-  const photo=input.photo===undefined?'':input.photo;
-  if(typeof photo!=='string'||photo.length>65536||photo.length%4||
-    (photo&&!/^[/]9j[/][A-Za-z0-9+/]+={0,2}$/.test(photo)))throw Error('请重新选择照片');
-  return {...fields,photo};
+  return {photo:'',...validate(input)};
 }
 function expose(p,owner,privateView){
   return {...postFields(p),id:p._id,status:p.status,own:p.owner===owner,date:p.createdAt.slice(0,10),
@@ -41,6 +37,11 @@ function createService(repo,identity,admins=[]){
         if(typeof id!=='string'||!/^post-[a-f0-9]{64}$/.test(id)||typeof createdAt!=='string'||!Number.isFinite(Date.parse(createdAt))||
           !['approved','rejected','hidden'].includes(decision))return {ok:false,message:'审核参数无效'};
         if(decision!=='approved'&&(!reason||Array.from(reason).length>120))return {ok:false,message:'请填写 1 至 120 字原因'};
+        if(decision==='approved'){
+          const [post]=await repo.find({kind,_id:id,createdAt,status:'pending'});
+          if(post&&post.extraPhotos&&post.extraPhotos.length&&event.photoCount!==post.extraPhotos.length+1)
+            return {ok:false,message:'请更新小程序并核对全部照片'};
+        }
         const status=decision==='hidden'?'approved':'pending';
         const reviewedAt=new Date().toISOString();
         const change={status:decision,reason:decision==='approved'?'':reason,reviewedAt,reviewer};
@@ -56,7 +57,7 @@ function createService(repo,identity,admins=[]){
         try{await repo.add(doc);}catch(e){
           const old=await repo.find({kind,owner,_id:id});
           if(!old.length)throw e;
-          if(!Object.keys(input).every(k=>old[0][k]===input[k]))return {ok:false,message:'上次投稿已收到，请在我的投稿中查看'};
+          if(JSON.stringify(postFields(old[0]))!==JSON.stringify(input))return {ok:false,message:'上次投稿已收到，请在我的投稿中查看'};
         }
         return {ok:true,id};
       }
