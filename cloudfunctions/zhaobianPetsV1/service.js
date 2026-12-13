@@ -45,7 +45,7 @@ function createHandler(repo,{getIdentity,storageEnabled=false,now=()=>new Date()
     }
     if(['saveEvent','removeEvent'].includes(event.action)){
       if(!pets.some(p=>p.id===event.petId))problem('NOT_FOUND','云端宠物档案已不存在');
-      if(event.action==='saveEvent'){const input=eventFields(event.input);if(event.id){const i=events.findIndex(e=>e.id===event.id&&e.petId===event.petId);if(i<0)problem('NOT_FOUND','这条成长记录已不存在');if(event.input.photo===undefined&&events[i].photo)input.photo=events[i].photo;events[i]={...input,id:event.id,petId:event.petId};}
+      if(event.action==='saveEvent'){const input=eventFields(event.input);if(event.id){const i=events.findIndex(e=>e.id===event.id&&e.petId===event.petId);if(i<0)problem('NOT_FOUND','这条成长记录已不存在');if(event.input.care===undefined&&events[i].care&&input.type==='daily')input.care=eventFields({...input,care:events[i].care}).care;if(event.input.photo===undefined&&events[i].photo)input.photo=events[i].photo;events[i]={...input,id:event.id,petId:event.petId};}
       else{if(typeof event.requestId!=='string'||!/^[a-zA-Z0-9_-]{8,100}$/.test(event.requestId))problem('INVALID','保存请求无效');const id='event-'+hash(userId+':'+event.requestId).slice(0,40);if(events.some(e=>e.id===id))problem('CONFLICT','记录可能已保存，请刷新查看');events.push({...input,id,petId:event.petId});}}
       else{if(!events.some(e=>e.id===event.id&&e.petId===event.petId))problem('NOT_FOUND','这条成长记录已不存在');events=events.filter(e=>e.id!==event.id);}
     }

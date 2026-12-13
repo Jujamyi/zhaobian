@@ -7,7 +7,7 @@ Page({
   hydrate(state){this.state={version:1,pets:state.pets,events:state.events||[],memorials:state.memorials||[]};this.store.snapshot();const pet=state.pets.find(p=>p.id===this.petId);if(!pet)throw new Error('云端宠物已不存在');this.revision=state.revision;this.setData({petName:pet.name,loadError:false});},
   loadEditor(record){
     const eventIds=record?record.memories.map(e=>e.sourceEventId):[];
-    const choices=this.store.events(this.petId).map(e=>({...e,checked:eventIds.includes(e.id),label:e.date+' · '+(e.type==='weight'?e.weight+' kg':'日常')}));
+    const choices=this.store.events(this.petId).map(e=>({...e,checked:eventIds.includes(e.id),label:e.date+' · '+(e.care?e.care.name:e.type==='weight'?e.weight+' kg':'日常')}));
     this.setData({title:record?record.title:this.data.petName+'的回忆',message:record?record.message:'',choices,eventIds,mode:'edit',error:'',busy:false});
   },
   field(e){this.setData({[e.currentTarget.dataset.field]:e.detail.value});},

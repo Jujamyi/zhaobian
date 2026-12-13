@@ -95,3 +95,37 @@ test('local photos follow their event and stay out of other pets and memorial sn
   store.removeEvent(cat.id,event.id);
   assert.deepEqual(present(store.events(cat.id)).album,[]);
 });
+
+const {reminders,entry,editFields}=require('../miniprogram/shared/growth-view');
+const Pets=require('../miniprogram/shared/pets');
+function care(name,due,date='2024-02-01',kind='vaccine'){
+  return {type:'daily',id:name+date,petId:'a',date,note:'',care:{kind,name,due}};
+}
+test('health countdown spans leap day and sorts upcoming and overdue reminders',()=>{
+  const rows=['2024-03-08','2024-02-28','2024-03-07','2024-02-29'].map(d=>care(d,d));
+  const list=reminders(rows,'2024-02-29');
+  assert.deepEqual(list.map(r=>r.days),[-1,0,7,8]);
+  assert.deepEqual(list.map(r=>r.status),['已逾期 1 天','今天到期','7 天后到期','计划中']);
+});
+test('new completion retires the same reminder only for that pet, kind and name',()=>{
+  const first=care('A','2024-02-20');
+  const rows=[care('A','','2024-02-10'),first,{...first,petId:'b'},care('A','2024-03-01','2024-02-10','deworm')];
+  assert.equal(reminders(rows).length,2);
+  assert.equal(reminders(rows.slice(1)).length,3);
+});
+test('health forms validate calendar and preserve history when following up',()=>{
+  const original=care('体外驱虫','2024-03-01','2024-02-20','deworm');
+  const data=editFields(original);
+  assert.equal(data.typeIndex,3);
+  assert.deepEqual(Pets.validateEvent(entry({...data,date:original.date})).care,original.care);
+  for(const patch of [{name:' '},{kind:'unknown'},{due:'2024-02-30'},{due:original.date},{due:'2024-01-31'}])
+    assert.throws(()=>Pets.validateEvent({...original,care:{...original.care,...patch}}));
+  const page=journal([original,daily('2024-02-18')]);
+  page.filterEvents(tap({filter:'health'}));
+  assert.equal(page.data.shownCount,1);
+  page.add=()=>page.setData({due:'',note:'',photo:''});
+  page.followUp(tap({id:original.id}));
+  assert.equal(page.data.careName,'体外驱虫');
+  assert.equal(page.data.due,'');
+  assert.equal(page.data.events[0].care.due,'2024-03-01');
+});

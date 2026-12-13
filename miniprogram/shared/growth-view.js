@@ -26,11 +26,39 @@ function trend(events){
   });
   return {points,lines,focus:points[points.length-1]};
 }
+function localDate(now=new Date()){
+  return [now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+}
+function reminders(events,today=localDate()){
+  // Only the latest completed day for each named project can have an active reminder.
+  const latest=new Map();
+  for(const e of events){
+    if(!e.care)continue;
+    const key=e.petId+'|'+e.care.kind+'|'+e.care.name.toLowerCase();
+    const prev=latest.get(key);
+    if(!prev||prev.date<e.date||(prev.date===e.date&&prev.care.due>e.care.due))latest.set(key,e);
+  }
+  return Array.from(latest.values()).filter(e=>e.care.due).map(e=>{
+    const {kind,name,due}=e.care;
+    const days=(Date.parse(due+'T00:00:00Z')-Date.parse(today+'T00:00:00Z'))/86400000;
+    const status=days<0?'已逾期 '+(-days)+' 天':days===0?'今天到期':days<=7?days+' 天后到期':'计划中';
+    return {id:e.id,name,due,days,status,label:kind==='vaccine'?'疫苗':'驱虫'};
+  }).sort((a,b)=>a.days-b.days);
+}
+function editFields(e){
+  return {typeIndex:e.care?(e.care.kind==='vaccine'?2:3):e.type==='weight'?1:0,
+    careName:e.care?e.care.name:'',due:e.care?e.care.due:'',note:e.care&&e.note===e.care.name?'':e.note};
+}
+function entry(data){
+  const i=Number(data.typeIndex);
+  const care=i>=2?{kind:i===2?'vaccine':'deworm',name:data.careName,due:data.due}:null;
+  return {type:i===1?'weight':'daily',date:data.date,note:data.note,photo:data.photo,weight:data.weight,care};
+}
 function timeline(events,filter){
   const sorted=events.slice().sort((a,b)=>b.date.localeCompare(a.date));
   let previous='';
   return sorted.map(e=>{
-    const visible=filter==='all'||filter===e.type;
+    const visible=filter==='all'||filter===(e.care?'health':e.type);
     const month=e.date.slice(0,7);
     const heading=visible&&previous!==month?month.replace('-','年')+'月':'';
     if(visible)previous=month;
@@ -43,10 +71,18 @@ function countRows(rows,filter){
 function present(events,filter='all'){
   const rows=timeline(events,filter);
   const album=rows.map((e,i)=>e.photo?i:-1).filter(i=>i>=0);
-  return {album,photoCount:album.length,previewIndex:-1,events:rows,trend:trend(events),filter,shownCount:countRows(rows,filter)};
+  return {reminders:reminders(rows),album,photoCount:album.length,previewIndex:-1,events:rows,trend:trend(events),filter,shownCount:countRows(rows,filter)};
 }
 const methods={
   choosePhoto,preparePhoto,
+  clearDue(){if(!this.data.busy)this.setData({due:''});},
+  followUp(e){
+    if(this.data.busy||this.data.loadError)return;
+    const source=this.data.events.find(row=>row.id===e.currentTarget.dataset.id);
+    if(!source||!source.care)return;
+    this.add();
+    this.setData({typeIndex:source.care.kind==='vaccine'?2:3,careName:source.care.name});
+  },
   removePhoto(){if(!this.data.busy)this.setData({photo:''});},
   openPhoto(e){
     const previewIndex=this.data.album.indexOf(Number(e.currentTarget.dataset.index));
@@ -62,7 +98,7 @@ const methods={
   },
   filterEvents(e){
     const filter=e.currentTarget.dataset.filter;
-    if(!['all','daily','weight','album'].includes(filter))return;
+    if(!['all','daily','weight','album','health'].includes(filter))return;
     const events=timeline(this.data.events,filter);
     this.setData({events,filter,shownCount:countRows(events,filter)});
   },
@@ -77,4 +113,4 @@ const methods={
   },
   pickType(e){if(!this.data.busy)this.setData({typeIndex:Number(e.currentTarget.dataset.index)});}
 };
-module.exports={trend,present,methods};
+module.exports={trend,present,methods,reminders,entry,editFields};

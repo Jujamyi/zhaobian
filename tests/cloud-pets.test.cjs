@@ -214,3 +214,18 @@ test('cloud journal validates photos, preserves them for older clients and remov
   const cleared=await s.call('saveEvent',{petId,id,input:{...input,photo:''},expectedRevision:3});
   assert.equal(cleared.events[0].photo,undefined);
 });
+
+test('cloud care records validate and round trip, including legacy edits and clearing reminders',async()=>{
+  const s=await session(fixture());
+  const {pets:[{id:petId}]}=await s.call('save',{input:pet,requestId:'request-0001',expectedRevision:0});
+  const input={type:'daily',note:'',date:'2025-01-01',care:{name:'项目 A',kind:'vaccine',due:'2026-01-01'}};
+  const req={petId,requestId:'health-0001',expectedRevision:1};
+  assert.equal((await s.call('saveEvent',{...req,input:{...input,care:{...input.care,due:'2025-02-30'}}})).code,'INVALID');
+  const {events:[{id}]}=await s.call('saveEvent',{...req,input});
+  assert.deepEqual((await s.call('list')).events[0].care,input.care);
+  const legacy={type:'daily',date:input.date,note:'备注'};
+  const edited=await s.call('saveEvent',{petId,id,input:legacy,expectedRevision:2});
+  assert.deepEqual(edited.events[0].care,input.care);
+  const cleared=await s.call('saveEvent',{petId,id,input:{...input,care:{...input.care,due:''}},expectedRevision:3});
+  assert.equal(cleared.events[0].care.due,'');
+});

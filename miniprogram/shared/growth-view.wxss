@@ -54,3 +54,13 @@
 .lightbox button{color:white;background:#ffffff20}
 .lightbox swiper{height:62vh;margin:24rpx 0}
 .caption{margin-top:14rpx;max-height:14vh;word-break:break-all;color:#dae6db}
+
+.filters button{padding:0 6rpx}
+.care-panel{margin:24rpx 0 30rpx;padding:22rpx 28rpx;background:#f0eee1;border-radius:30rpx}
+.care-panel .source{margin-top:16rpx}
+.care-item{padding:20rpx 0 6rpx;border-top:1rpx solid #dddccc;margin-top:14rpx}
+.care-detail,.care-name{font-size:30rpx;font-weight:600;word-break:break-all;flex:1}
+.care-status{font-size:24rpx;font-weight:500;color:#416951;margin-bottom:8rpx}
+.urgent{color:#a44529}
+.journal .care-link{padding:0;min-height:60rpx;font-size:25rpx}
+.journal .follow{background:#fff;min-height:76rpx;margin-left:16rpx}

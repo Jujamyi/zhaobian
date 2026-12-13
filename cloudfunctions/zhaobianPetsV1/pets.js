@@ -74,7 +74,7 @@
     function saveEvent(petId,input,id){
       const fields=validateEvent(input),data=read();
       if(!data.pets.some(p=>p.id===petId))throw new Error('宠物档案已不存在');
-      if(id){const i=data.events.findIndex(e=>e.id===id&&e.petId===petId);if(i<0)throw new Error('成长记录已不存在');if(input.photo===undefined&&data.events[i].photo)fields.photo=data.events[i].photo;data.events[i]={...fields,id,petId};}
+      if(id){const i=data.events.findIndex(e=>e.id===id&&e.petId===petId);if(i<0)throw new Error('成长记录已不存在');if(input.care===undefined&&data.events[i].care&&input.type==='daily')fields.care=validateCare(data.events[i].care,input.date);if(input.photo===undefined&&data.events[i].photo)fields.photo=data.events[i].photo;data.events[i]={...fields,id,petId};}
       else data.events.push({...fields,id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12),petId});
       persist(data);
     }
@@ -101,11 +101,25 @@
       throw new Error('照片过大或格式无效，请换一张照片');
     return value;
   }
+  function validateCare(care,date){
+    if(!care||!['vaccine','deworm'].includes(care.kind))throw new Error('请选择疫苗或驱虫');
+    const name=typeof care.name==='string'?care.name.trim():'';
+    if(!name||Array.from(name).length>40)throw new Error('请填写 1 至 40 个字的健康项目名称');
+    const due=care.due;
+    if(due!==''){
+      const parsed=new Date(String(due)+'T00:00:00Z');
+      if(typeof due!=='string'||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(due)||!Number.isFinite(parsed.getTime())||parsed.toISOString().slice(0,10)!==due||due<=date)
+        throw new Error('下次提醒日期须为完成日期之后的有效日期');
+    }
+    return {kind:care.kind,name,due};
+  }
   function validateEvent(input){
     if(!['daily','weight'].includes(input.type))throw new Error('请选择日常或体重记录');
     if(!input.date)throw new Error('请选择记录日期');
     try{validate({name:'校验',species:'cat',birthday:input.date});}catch(error){throw new Error('记录日期需要有效且不能晚于今天');}
-    const note=String(input.note||'').trim();
+    const care=input.care==null?null:validateCare(input.care,input.date);
+    if(care&&input.type!=='daily')throw new Error('体重记录不能设置健康提醒');
+    const note=String(input.note||'').trim()||(care?care.name:'');
     if(Array.from(note).length>1000)throw new Error('记录文字最多1000个字');
     if(input.type==='daily'&&!note)throw new Error('写下一点今天的小事吧');
     let weight=null;
@@ -115,6 +129,7 @@
       weight=Number(raw);
     }
     const fields={type:input.type,date:input.date,note,weight};
+    if(care)fields.care=care;
     if(input.photo!==undefined&&input.photo!=='')fields.photo=validatePhoto(input.photo);
     return fields;
   }

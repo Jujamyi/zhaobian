@@ -11,8 +11,17 @@
       <view class="tabs">
         <button wx:for="{{types}}" wx:key="*this" class="{{typeIndex==index?'active-tab':''}}" data-index="{{index}}" bindtap="pickType">{{item}}</button>
       </view>
-      <view class="label">发生日期</view>
+      <block wx:if="{{typeIndex>=2}}">
+        <view class="label">{{typeIndex===2?'疫苗名称':'驱虫项目'}}</view>
+        <input class="input" maxlength="40" data-field="careName" value="{{careName}}" bindinput="field" placeholder="请填写项目名称"/>
+      </block>
+      <view class="label">{{typeIndex>=2?'完成日期':'发生日期'}}</view>
       <picker mode="date" value="{{date}}" data-field="date" bindchange="field"><view class="input row">{{date}}<text>›</text></view></picker>
+      <block wx:if="{{typeIndex>=2}}">
+        <view class="row"><view class="label">下次提醒日期（选填）</view><button wx:if="{{due}}" bindtap="clearDue">清除</button></view>
+        <picker mode="date" value="{{due||date}}" start="{{date}}" end="2099-12-31" data-field="due" bindchange="field"><view class="input row">{{due||'不设置提醒'}}<text>›</text></view></picker>
+        <view class="source">同类同名项目以最新完成记录为准。提醒仅在成长手记内显示。</view>
+      </block>
       <block wx:if="{{typeIndex==1}}"><view class="label">体重（kg）</view><input class="input" type="digit" value="{{weight}}" data-field="weight" bindinput="field" placeholder="0.01 至 300，最多两位小数"/></block>
       <view class="label">{{typeIndex==0?'今天的小事':'备注（选填）'}}</view>
       <textarea class="input" maxlength="2000" value="{{note}}" data-field="note" bindinput="field" placeholder="记下一点共同的小事"/>
@@ -27,7 +36,20 @@
       <button disabled="{{busy}}" bindtap="cancel">返回时间线</button>
     </view>
     <block wx:else>
-      <view class="chart">
+      <view wx:if="{{reminders.length || filter==='health'}}" class="care-panel">
+        <view class="row"><view class="chart-title">健康提醒</view><button class="care-link" wx:if="{{filter!=='health'}}" data-filter="health" bindtap="filterEvents">查看全部 ›</button></view>
+        <view wx:if="{{!reminders.length}}" class="source">记录疫苗或驱虫时，可设置下次提醒日期。</view>
+        <block wx:for="{{reminders}}" wx:key="id">
+          <view class="row care-item" wx:if="{{index===0 || filter==='health'}}">
+            <view class="care-detail">
+              <view class="care-status {{item.days<=0?'urgent':''}}">{{item.status}} · {{item.due}}</view>
+              <view>{{item.label}} · {{item.name}}</view>
+            </view>
+            <button class="follow" data-id="{{item.id}}" disabled="{{busy}}" bindtap="followUp">记一次</button>
+          </view>
+        </block>
+      </view>
+      <view wx:if="{{filter!=='health'}}" class="chart">
         <view class="row"><view class="chart-title">体重趋势</view><text class="chart-caption">最近 7 个称重日</text></view>
         <block wx:if="{{trend}}">
           <view class="reading"><text class="kg">{{trend.focus.weight}}</text> kg <text class="reading-date">{{trend.focus.date}} · {{trend.focus.count>1?trend.focus.count+' 次均值':'单次称重'}}</text></view>
@@ -42,10 +64,11 @@
         <view wx:else class="chart-empty">还没有体重记录<view class="chart-caption">添加第一次称重，开始记录变化。</view></view>
       </view>
       <view class="row timeline-bar"><view>成长时间线</view><button class="add" disabled="{{busy}}" bindtap="add">＋ 记一笔</button></view>
-      <view class="tabs">
+      <view class="tabs filters">
         <button class="{{filter==='all'?'active-tab':''}}" data-filter="all" bindtap="filterEvents">全部</button>
         <button class="{{filter==='daily'?'active-tab':''}}" data-filter="daily" bindtap="filterEvents">日常</button>
         <button class="{{filter==='weight'?'active-tab':''}}" data-filter="weight" bindtap="filterEvents">体重</button>
+        <button class="{{filter==='health'?'active-tab':''}}" data-filter="health" bindtap="filterEvents">健康</button>
         <button class="{{filter==='album'?'active-tab':''}}" data-filter="album" bindtap="filterEvents">相册</button>
       </view>
       <block wx:if="{{filter==='album'}}">
@@ -64,10 +87,11 @@
           <view class="entry">
             <view class="day">{{item.day}}</view>
             <view class="entry-content">
-              <view class="row"><text class="type {{item.type}}">{{item.type==='weight'?'体重':'日常'}}</text><button class="more" disabled="{{busy}}" data-id="{{item.id}}" bindtap="eventMenu" aria-label="管理{{item.date}}的记录">•••</button></view>
+              <view class="row"><text class="type {{item.type}}">{{item.care?(item.care.kind==='vaccine'?'疫苗':'驱虫'):(item.type==='weight'?'体重':'日常')}}</text><button class="more" disabled="{{busy}}" data-id="{{item.id}}" bindtap="eventMenu" aria-label="管理{{item.date}}的记录">•••</button></view>
               <view wx:if="{{item.type==='weight'}}" class="amount">{{item.weight}} kg</view>
               <image wx:if="{{item.photo}}" mode="aspectFill" class="entry-photo" data-index="{{index}}" bindtap="openPhoto" src="data:image/jpeg;base64,{{item.photo}}"/>
-              <view wx:if="{{item.note}}" class="note">{{item.note}}</view>
+              <view wx:if="{{item.care}}" class="care-name">{{item.care.name}}</view>
+              <view wx:if="{{item.note && (!item.care || item.note!==item.care.name)}}" class="note">{{item.note}}</view>
             </view>
           </view>
         </block>
