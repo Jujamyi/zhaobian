@@ -1,1 +1,18 @@
-<view class="page"><view class="kicker">LITTLE MOMENTS, BIG LOVE</view><view class="title">今天，也要好好陪伴。</view><input class="input" value="{{query}}" placeholder="搜索标题或正文" bindinput="search"/><view class="hero"><view class="hero-title">它的小日子，你的大幸福。</view><view class="muted">把真实的养宠经验，分享给未来的自己。</view></view><view class="chips"><view wx:for="{{categories}}" wx:key="*this" class="chip {{category===item?'active':''}}" data-value="{{item}}" bindtap="filter">{{item}}</view></view><view class="button" bindtap="publish">＋ 分享经验</view><view class="badge">本地演示 · 内容仅本机可见 · 未经线上审核</view><view wx:if="{{error}}" class="card copy">{{error}}。原始数据未被覆盖。</view><view wx:elif="{{!shownPosts.length}}" class="card copy">暂无相关经验，换个关键词或分享你的第一篇吧。</view><view wx:for="{{shownPosts}}" wx:key="id" class="card copy"><view data-id="{{item.id}}" bindtap="view"><view class="tag">{{item.category}} · {{item.commercial==='yes'?'商业合作':'非商业合作'}}</view><view class="section">{{item.title}}</view><view class="muted">{{item.own?'我 · 仅本机可见':item.author+' · 示例'}}</view><view class="tag">{{item.favorite?'♥ 已收藏':'♡ 查看详情与收藏'}}</view></view><view wx:if="{{item.own}}" class="row" style="margin-top:20rpx"><button size="mini" data-id="{{item.id}}" bindtap="edit">编辑经验</button><button size="mini" data-id="{{item.id}}" bindtap="remove">删除经验</button></view></view></view>
+<view class="page"><view class="kicker">LITTLE MOMENTS, BIG LOVE</view><view class="title">今天，也要好好陪伴。</view><view class="modes"><button wx:for="{{tabs}}" wx:key="id" class="{{mode===item.id?'selected':''}}" bindtap="switchMode" data-mode="{{item.id}}">{{item.title}}</button></view>
+<input class="input" value="{{query}}" placeholder="搜索标题或正文" bindinput="search"/><view wx:if="{{mode==='local'}}" class="hero"><view class="hero-title">它的小日子，你的大幸福。</view><view class="muted">把真实的养宠经验，分享给未来的自己。</view></view><view class="chips"><view wx:for="{{categories}}" wx:key="*this" class="chip {{category===item?'active':''}}" data-value="{{item}}" bindtap="filter">{{item}}</view></view><view class="row actions">
+  <view class="button" bindtap="publish">{{mode==='local'?'＋ 写本机经验':'＋ 投稿到社区'}}</view>
+  <button wx:if="{{mode!=='local'}}" disabled="{{busy}}" bindtap="reload">刷新</button>
+</view>
+<view class="muted">{{mode==='local'?'仅本机可见 · 切换到社区即可投稿':mode==='mine'?'最近 10 篇投稿 · 审核通过后公开':'最近 10 篇已审核经验 · 匿名展示'}}</view>
+<view wx:if="{{busy}}" class="card copy">正在加载…</view>
+<view wx:elif="{{error}}" class="card copy">{{error}}<button bindtap="reload">重试</button></view>
+<view wx:elif="{{!shownPosts.length}}" class="card copy">暂无相关经验，换个关键词或分享你的第一篇吧。</view><view wx:for="{{shownPosts}}" wx:key="id" class="card copy"><block wx:if="{{mode!=='local'}}">
+  <view class="row"><text class="tag">{{item.category}} · {{item.commercial==='yes'?'商业合作':'非商业合作'}}</text><text class="muted">{{item.label}}</text></view>
+  <view class="post-heading">{{item.title}}</view>
+  <image wx:if="{{item.photo}}" mode="widthFix" class="post-image" src="data:image/jpeg;base64,{{item.photo}}"/>
+  <view class="body">{{item.text}}</view>
+  <view class="row"><text class="muted">{{item.own?'我':'爪边用户'}} · {{item.date}}{{item.usageDays?' · 使用 '+item.usageDays+' 天':''}}</text>
+    <button wx:if="{{item.own}}" class="withdraw" data-id="{{item.id}}" bindtap="withdraw">删除</button>
+  </view>
+</block>
+<block wx:else><view data-id="{{item.id}}" bindtap="view"><view class="tag">{{item.category}} · {{item.commercial==='yes'?'商业合作':'非商业合作'}}</view><view class="section">{{item.title}}</view><view class="muted">{{item.own?'我 · 仅本机可见':item.author+' · 示例'}}</view><view class="tag">{{item.favorite?'♥ 已收藏':'♡ 查看详情与收藏'}}</view></view><view wx:if="{{item.own}}" class="row" style="margin-top:20rpx"><button size="mini" data-id="{{item.id}}" bindtap="edit">编辑经验</button><button size="mini" data-id="{{item.id}}" bindtap="remove">删除经验</button></view></block></view></view>
