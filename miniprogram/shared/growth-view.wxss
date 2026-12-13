@@ -1,0 +1,43 @@
+.journal{padding:28rpx 32rpx 72rpx;color:#254239}
+.journal button{display:flex;align-items:center;justify-content:center;padding:0 24rpx;margin:0;min-height:84rpx;width:auto;background:transparent;color:#39604e;font-size:27rpx;font-weight:500;border-radius:42rpx;line-height:1.4}
+.journal button::after{border:none}
+.journal .button-hover{opacity:.7}
+.journal-head{flex:1;min-width:0}
+.source,.message,.alert,.empty{font-size:25rpx;line-height:1.65;color:#64776c;word-break:break-all}
+.journal-name{font-size:46rpx;font-weight:650;margin:6rpx 0;word-break:break-all}
+.journal .reload{background:#e5ede4}
+.alert{color:#ab463a}
+.message,.alert,.empty{padding:22rpx 0}
+.chart{margin:26rpx 0 32rpx;padding:30rpx 32rpx;border-radius:36rpx;background:linear-gradient(125deg,#21483f,#346451);color:#fffdf3}
+.chart-title{font-size:30rpx;font-weight:600}
+.chart-caption,.reading-date,.axis{font-size:23rpx;color:#d1e2d7}
+.reading{margin:10rpx 0 12rpx}
+.kg{font-size:56rpx;font-weight:600}
+.reading-date{margin-left:20rpx}
+.plot{position:relative;width:552rpx;height:180rpx;margin:24rpx auto 74rpx;border-top:1rpx dashed #ffffff33;border-bottom:1rpx dashed #ffffff33}
+.midline{position:absolute;top:90rpx;width:100%;border-top:1rpx dashed #ffffff33}
+.segment{position:absolute;height:5rpx;margin-top:-2.5rpx;background:#efcb91;transform-origin:left center;border-radius:5rpx}
+.journal .point{width:88rpx;height:88rpx;position:absolute;margin:-44rpx 0 0 -44rpx;padding:0}
+.dot{width:15rpx;height:15rpx;border-radius:50%;background:#fff4dd;border:4rpx solid #41715b}
+.focused .dot{background:#ffce84;box-shadow:0 0 0 10rpx rgba(255,223,170,.22);border-color:#fff2d2}
+.axis{position:absolute;top:198rpx;width:86rpx;margin-left:-43rpx;text-align:center}
+.chart-empty{margin:30rpx 0 8rpx;font-size:32rpx;line-height:1.8}
+.timeline-bar{font-size:35rpx;font-weight:600;margin-bottom:18rpx}
+.journal .add,.journal .save{background:#295746;color:#fff}
+.tabs{display:flex;background:#e7ede5;border-radius:28rpx;padding:7rpx}
+.tabs button{flex:1;min-height:72rpx;border-radius:23rpx}
+.tabs .active-tab{background:white;color:#21483f;font-weight:600;box-shadow:0 3rpx 12rpx #2047370d}
+.month{margin:35rpx 0 20rpx;font-size:27rpx;color:#607769;font-weight:600}
+.entry{display:flex;align-items:flex-start;gap:18rpx;padding-bottom:22rpx}
+.day{font-weight:600;font-size:32rpx;line-height:92rpx;text-align:center;width:66rpx}
+.entry-content,.entry-form{background:white;border-radius:28rpx;padding:14rpx 28rpx 26rpx;flex:1;min-width:0;box-shadow:0 6rpx 24rpx rgba(51,70,56,.045)}
+.type{background:#f9ebdd;color:#885435;font-size:24rpx;border-radius:14rpx;padding:6rpx 16rpx}
+.weight{background:#e7f1e9;color:#315d4d}
+.journal .more{letter-spacing:4rpx;color:#708579;margin:-8rpx -18rpx 0 0}
+.amount{font-size:36rpx;font-weight:600}
+.note{white-space:pre-wrap;word-break:break-all;line-height:1.7}
+.entry-form{margin-top:24rpx;padding:28rpx}
+.label{margin:28rpx 0 14rpx}
+.entry-form .input{width:auto;font-size:28rpx;background:#f4f6f1}
+.entry-form textarea{height:210rpx}
+.entry-form .save{margin-top:32rpx}

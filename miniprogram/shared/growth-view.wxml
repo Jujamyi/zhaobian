@@ -1,0 +1,59 @@
+<view class="journal">
+  <view class="row">
+    <view class="journal-head"><view class="source">{{cloud?'微信云档案':'本机档案'}} · 成长手记</view>
+    <view class="journal-name">{{petName || '成长记录'}}</view></view>
+    <button wx:if="{{cloud}}" class="reload" loading="{{busy}}" disabled="{{busy}}" bindtap="refresh">{{editor?'核对最新记录':'刷新'}}</button>
+  </view>
+  <view wx:if="{{error}}" class="alert" role="alert">{{error}}</view>
+  <view wx:if="{{notice}}" class="message">{{notice}}</view>
+  <block wx:if="{{!loadError}}">
+    <view wx:if="{{editor}}" class="entry-form">
+      <view class="tabs">
+        <button wx:for="{{types}}" wx:key="*this" class="{{typeIndex==index?'active-tab':''}}" data-index="{{index}}" bindtap="pickType">{{item}}</button>
+      </view>
+      <view class="label">发生日期</view>
+      <picker mode="date" value="{{date}}" data-field="date" bindchange="field"><view class="input row">{{date}}<text>›</text></view></picker>
+      <block wx:if="{{typeIndex==1}}"><view class="label">体重（kg）</view><input class="input" type="digit" value="{{weight}}" data-field="weight" bindinput="field" placeholder="0.01 至 300，最多两位小数"/></block>
+      <view class="label">{{typeIndex==0?'今天的小事':'备注（选填）'}}</view>
+      <textarea class="input" maxlength="2000" value="{{note}}" data-field="note" bindinput="field" placeholder="记下一点共同的小事"/>
+      <button class="save" disabled="{{busy}}" loading="{{busy}}" bindtap="save">保存记录</button>
+      <button disabled="{{busy}}" bindtap="cancel">返回时间线</button>
+    </view>
+    <block wx:else>
+      <view class="chart">
+        <view class="row"><view class="chart-title">体重趋势</view><text class="chart-caption">最近 7 个称重日</text></view>
+        <block wx:if="{{trend}}">
+          <view class="reading"><text class="kg">{{trend.focus.weight}}</text> kg <text class="reading-date">{{trend.focus.date}} · {{trend.focus.count>1?trend.focus.count+' 次均值':'单次称重'}}</text></view>
+          <view class="plot">
+            <view class="midline"></view>
+            <view wx:for="{{trend.lines}}" wx:key="date" class="segment" style="left:{{item.x}}rpx;top:{{item.y}}rpx;width:{{item.width}}rpx;transform:rotate({{item.angle}}deg)"></view>
+            <button wx:for="{{trend.points}}" wx:key="date" class="point {{item.date===trend.focus.date?'focused':''}}" style="left:{{item.x}}rpx;top:{{item.y}}rpx" data-date="{{item.date}}" bindtap="selectPoint" aria-label="{{item.date}}，{{item.weight}}公斤"><view class="dot"></view></button>
+            <text wx:for="{{trend.points}}" wx:key="date" class="axis" style="left:{{item.x}}rpx">{{item.label}}</text>
+          </view>
+          <view class="chart-caption">{{trend.points.length===1?'再记录一天体重，就能看到变化曲线。':'点选圆点查看体重 · 按称重日等距排列'}}</view>
+        </block>
+        <view wx:else class="chart-empty">还没有体重记录<view class="chart-caption">添加第一次称重，开始记录变化。</view></view>
+      </view>
+      <view class="row timeline-bar"><view>成长时间线</view><button class="add" disabled="{{busy}}" bindtap="add">＋ 记一笔</button></view>
+      <view class="tabs">
+        <button class="{{filter==='all'?'active-tab':''}}" data-filter="all" bindtap="filterEvents">全部</button>
+        <button class="{{filter==='daily'?'active-tab':''}}" data-filter="daily" bindtap="filterEvents">日常</button>
+        <button class="{{filter==='weight'?'active-tab':''}}" data-filter="weight" bindtap="filterEvents">体重</button>
+      </view>
+      <view wx:if="{{!shownCount}}" class="empty">{{filter==='all'?'还没有记录，记下第一次散步吧。':'这个分类还没有记录。'}}</view>
+      <block wx:for="{{events}}" wx:key="id">
+        <block wx:if="{{item.visible}}">
+          <view wx:if="{{item.heading}}" class="month">{{item.heading}}</view>
+          <view class="entry">
+            <view class="day">{{item.day}}</view>
+            <view class="entry-content">
+              <view class="row"><text class="type {{item.type}}">{{item.type==='weight'?'体重':'日常'}}</text><button class="more" disabled="{{busy}}" data-id="{{item.id}}" bindtap="eventMenu" aria-label="管理{{item.date}}的记录">•••</button></view>
+              <view wx:if="{{item.type==='weight'}}" class="amount">{{item.weight}} kg</view>
+              <view wx:if="{{item.note}}" class="note">{{item.note}}</view>
+            </view>
+          </view>
+        </block>
+      </block>
+    </block>
+  </block>
+</view>

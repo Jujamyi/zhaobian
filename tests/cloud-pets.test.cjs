@@ -98,7 +98,7 @@ test('cloud growth refuses corrupt associations and excessive records',async()=>
 });
 test('cloud growth page preserves failed input and shows latest record on conflict refresh',async()=>{
   let definition;const client={login:async()=>({storageEnabled:true}),list:async()=>({revision:8,pets:[{...pet,id:'p'}],events:[{id:'e',petId:'p',type:'daily',date:'2026-01-01',note:'其他设备'}]}),saveEvent:async()=>{throw new Error('版本冲突');}};
-  vm.runInNewContext(fs.readFileSync('miniprogram/pages/cloud-growth/index.js','utf8'),{wx:{},Page:p=>definition=p,require:()=>({createClient:()=>client}),Date,Math,Error,Number});
+  vm.runInNewContext(fs.readFileSync('miniprogram/pages/cloud-growth/index.js','utf8'),{wx:{},Page:p=>definition=p,require:p=>p.includes("growth-view")?require("../miniprogram/shared/growth-view"):{createClient:()=>client},Date,Math,Error,Number});
   const p={...definition,data:structuredClone(definition.data),setData(x){Object.assign(this.data,x);},alive:true,petId:'p'};await p.refresh();p.edit({currentTarget:{dataset:{id:'e'}}});p.data.note='我的输入';await p.save();assert.equal(p.data.editor,true);assert.equal(p.data.note,'我的输入');await p.refresh();assert.equal(p.editRevision,8);assert.match(p.data.notice,/其他设备/);assert.equal(p.data.note,'我的输入');
 });
 test('database adapter scopes CAS update and replaces arrays instead of merging',async()=>{
