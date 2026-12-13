@@ -56,7 +56,7 @@
       return d;
     }
     function write(d){adapter.setItem(key,JSON.stringify(d));}
-    function draft(answers,step){if(!Number.isInteger(step)||step<0||step>2)throw new Error('问卷步骤无效');const d=read();d.draft={answers:draftAnswers(answers),step};write(d);}
+    function draft(answers,step,questionId){if(!Number.isInteger(step)||step<0||step>2)throw new Error('问卷步骤无效');const d=read();d.draft={answers:draftAnswers(answers),step};if(questionId && steps[step].fields.some(f=>f.id===questionId))d.draft.questionId=questionId;write(d);}
     function save(answers){const result=evaluate(answers),d=read();if(d.history.length>=20)throw new Error('本地已保存20份结果，请先删除不需要的历史结果');const record={id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12),createdAt:new Date().toISOString(),answers:validate(answers),result};d.history.unshift(record);d.draft={answers:validate(answers),step:2};write(d);return record;}
     function remove(id){const d=read();if(!d.history.some(r=>r.id===id))throw new Error('历史结果已不存在');d.history=d.history.filter(r=>r.id!==id);write(d);}
     return {read,draft,save,remove};

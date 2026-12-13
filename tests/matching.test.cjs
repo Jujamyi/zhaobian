@@ -47,3 +47,18 @@ test('native questionnaire restores draft and saves a result using actual contro
 test('browser and native matching rules match',()=>{
  const fs=require('node:fs'),path=require('node:path');const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8').replace(/\r\n/g,'\n');assert.equal(read('demo/matching.js'),read('miniprogram/shared/matching.js'));
 });
+test('card quiz restores exact question, handles back, double taps and explicit final save',()=>{
+ const {store,adapter}=setup();let page;
+ global.Page=p=>{page=p;};global.wx={getStorageSync:adapter.getItem,setStorageSync:adapter.setItem};
+ const file=require.resolve('../miniprogram/pages/match/index');
+ function load(){delete require.cache[file];require(file);page.setData=function(v){Object.assign(this.data,v);};page.onLoad();}
+ const choose=value=>page.choose({currentTarget:{dataset:{id:page.data.questionId,value}}});
+ try{
+   load();choose('no');choose('yes');assert.equal(page.data.answers.housing,'no');page.onHide();assert.equal(page.data.index,1);
+   load();assert.equal(page.data.questionId,'family');page.prev();page.finish();assert.equal(page.data.selected,'no');
+   for(const field of M.steps.flatMap(s=>s.fields)){assert.equal(page.data.questionId,field.id);choose(answers[field.id]);page.finish();}
+   assert.equal(store.read().history.length,0);assert.equal(page.data.index,12);page.next();page.next();assert.equal(store.read().history.length,1);
+   page.adjust();assert.equal(page.data.index,0);assert.equal(page.data.selected,answers.housing);
+   global.wx.setStorageSync=()=>{throw Error('写入失败');};choose('no');assert.equal(page.data.index,0);assert.equal(page.data.selected,answers.housing);assert.match(page.data.error,/写入失败/);
+ }finally{delete global.Page;delete global.wx;delete require.cache[file];}
+});

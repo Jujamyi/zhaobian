@@ -78,9 +78,14 @@ async function cleanup(){
   });
   await check('questionnaire progression hard gates history and persistence',async()=>{
    const before=await read(matchKey);matchStorageObserved=true;originalMatchRaw=before;originalDraft=before&&before.draft;
-   let p=await mp.switchTab('/pages/match/index');await p.setData({answers:{},step:0,view:'form',busy:false});await p.callMethod('sync');await p.callMethod('next');assert.ok(await p.data('error'));
+   let p=await mp.switchTab('/pages/match/index');await p.setData({answers:{},step:0,index:0,view:'form',busy:false});await p.callMethod('sync');await p.callMethod('next');assert.ok(await p.data('error'));
    const answers={housing:'no',family:'yes',allergy:'no',area:'60',children:'no',minutes:'120',walk:'90',budget:'1500',travel:'no',backup:'yes',preference:'either',experience:'experienced',existing:'none'};
-   await p.setData({answers,error:''});await p.callMethod('next');assert.equal(await p.data('step'),1);await p.callMethod('next');assert.equal(await p.data('step'),2);await p.callMethod('next');assert.equal(await p.data('view'),'result');const record=await p.data('record');matchId=record.id;report.testDraft={answers,step:2};assert.equal(record.result.outcome,'defer');assert.equal(record.result.candidates.length,0);await screenshot('matching-result');await p.callMethod('showHistory');assert.ok((await p.data('history')).some(x=>x.id===matchId));
+   for(const [id,value] of Object.entries(answers)){
+     assert.equal(await p.data('questionId'),id);
+     await p.callMethod('choose',{currentTarget:{dataset:{id,value}}});
+     await until(async()=>!(await p.data('busy')),'question flip');
+   }
+   await p.callMethod('next');assert.equal(await p.data('view'),'result');const record=await p.data('record');matchId=record.id;report.testDraft={answers,step:2};assert.equal(record.result.outcome,'defer');assert.equal(record.result.candidates.length,0);await screenshot('matching-result');await p.callMethod('showHistory');assert.ok((await p.data('history')).some(x=>x.id===matchId));
   });
   await check('memorial preview private save edit and persistent reload',async()=>{
    report.stage='open profile';
