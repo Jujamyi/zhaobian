@@ -10,6 +10,7 @@
     "pages/growth/index",
     "pages/community-edit/index",
     "pages/community-detail/index",
+    "pages/community-author/index",
     "pages/community-review/index",
     "pages/store-detail/index",
     "pages/memorial/index",

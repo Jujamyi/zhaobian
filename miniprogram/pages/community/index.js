@@ -39,7 +39,7 @@ Page({
        const art=p.art==='cat'||(!p.art&&p.category==='用品实测')?'cat':'dog';
        const split=Math.ceil(length/2);
        const caption=balance?p.title.slice(0,split)+'\n'+p.title.slice(split):p.title;
-       return {...p,column,height,caption,art,photoCount:p.photo?1+(p.extraPhotos||[]).length:0,author:p.own?'我':p.author||'爪边用户'};
+       return {...p,column,height,caption,art,photoCount:p.photo?1+(p.extraPhotos||[]).length:0,author:p.writer?p.writer.name:p.own?'我':p.author||'爪边用户'};
      });
      this.setData({shownPosts:cards,busy:false,error:''});
    }catch(e){this.setData({shownPosts:[],busy:false,error:e.message});}
@@ -50,6 +50,10 @@ Page({
    const id=e.currentTarget.dataset.id;
    if(!this.data.shownPosts.some(p=>p.id===id))return;
    wx.navigateTo({url:'/pages/community-detail/index?mode='+this.data.mode+'&id='+encodeURIComponent(id)});
+ },
+ author(e){
+   const id=e.currentTarget.dataset.writer;
+   wx.navigateTo({url:'/pages/community-author/index'+(id?'?id='+encodeURIComponent(id):'')});
  },
  review(){
    if(this.data.admin&&this.data.mode==='mine')wx.navigateTo({url:'/pages/community-review/index'});

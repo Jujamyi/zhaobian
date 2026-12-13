@@ -29,6 +29,9 @@ exports.main=createService({
       return true;
     });
   },
+  async patch(where,data){
+    return (await collection.where(where).update({data})).stats.updated===1;
+  },
   async review(where,change){
     const result=await collection.where(where).update({data:{...change,history:cloud.database().command.push([change])}});
     return result.stats.updated===1;

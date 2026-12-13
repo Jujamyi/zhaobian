@@ -15,6 +15,7 @@ function fixture(){
       for(const q of [post,report])Object.assign(docs.get(q._id),change);
       return true;
     },
+    async patch(q,change){return this.review(q,change);},
     async review(q,change){
       const row=docs.get(q._id);
       if(!match(row,q))return false;
@@ -284,4 +285,95 @@ test('three photos survive retries, review, feed, and saved list in original ord
     assert.equal(result.photo,input.photo);
     assert.deepEqual(result.extraPhotos,extraPhotos);
   }
+});
+
+const newProfile={action:'saveProfile',version:'',name:'小满日记',avatar:'/9j/2Q=='};
+async function approvedProfile(){
+  const f=fixture();
+  f.admins.push((await f.moderator({action:'mine'})).accountId);
+  assert.ok((await f.a(newProfile)).ok);
+  const [row]=(await f.moderator({action:'profileQueue'})).posts;
+  const decision={action:'profileReview',decision:'approved',version:row.version,id:row.id};
+  assert.ok((await f.moderator(decision)).ok);
+  return {...f,me:await f.a({action:'myProfile'}),decision};
+}
+test('public profiles are opt-in, reviewed, versioned, and independent of private account fields',async()=>{
+  const {a,b,moderator,admins}=fixture();
+  admins.push((await moderator({action:'mine'})).accountId);
+  assert.equal((await a({action:'myProfile'})).profile,null);
+  for(const bad of [{name:' '},{name:'x'.repeat(17)},{avatar:'file://secret'},{avatar:'/9j/'+'a'.repeat(16384)}])
+    assert.equal((await a({...newProfile,...bad})).ok,false);
+  assert.ok((await a({...newProfile,visible:true,pets:['secret']})).ok);
+  const pending=await a({action:'myProfile'});
+  assert.equal(pending.profile,null);
+  assert.equal((await b({action:'profileQueue',admin:true})).ok,false);
+  const [row]=(await moderator({action:'profileQueue'})).posts;
+  assert.equal(row.owner,undefined);
+  const cmd={action:'profileReview',decision:'approved',id:row.id,version:row.version};
+  assert.equal((await b(cmd)).ok,false);
+  assert.ok((await a({...newProfile,version:pending.version,name:'新昵称'})).ok);
+  assert.equal((await moderator(cmd)).ok,false);
+  const current=await a({action:'myProfile'});
+  assert.equal((await moderator({...cmd,version:current.version,decision:'rejected'})).ok,false);
+  assert.ok((await moderator({...cmd,version:current.version,decision:'rejected',reason:'请修改'})).ok);
+  assert.equal((await a({action:'myProfile'})).reason,'请修改');
+});
+test('only explicitly signed posts appear on a public home, and a different account cannot impersonate the author',async()=>{
+  const {a,b,moderator,me,docs}=await approvedProfile();
+  const byline=me.profile.id;
+  assert.equal((await b({...submit,byline})).ok,false);
+  for(const signed of [true,false]){
+    const {id}=await a({...submit,byline:signed?byline:'',requestId:signed?'signed-001':'unsigned-001'});
+    const createdAt=docs.get(id).createdAt;
+    assert.ok((await moderator({action:'moderate',id,createdAt,decision:'approved'})).ok);
+  }
+  const author=await b({action:'author',id:byline});
+  assert.equal(author.posts.length,1);
+  assert.deepEqual(Object.keys(author.profile).sort(),['avatar','id','name']);
+  const feed=await b({action:'feed'});
+  assert.equal(feed.posts.filter(p=>p.writer).length,1);
+  assert.equal(feed.posts.find(p=>p.writer).writer.name,newProfile.name);
+  assert.ok((await a({...newProfile,name:'待审昵称',version:me.version})).ok);
+  assert.equal((await b({action:'author',id:byline})).profile.name,newProfile.name);
+  const version=(await a({action:'myProfile'})).version;
+  assert.ok((await a({action:'hideProfile',version})).ok);
+  assert.equal((await b({action:'author',id:byline})).ok,false);
+  const after=(await b({action:'feed'})).posts;
+  assert.equal(after.length,2);
+  assert.ok(after.every(p=>!p.writer&&!p.byline));
+});
+test('follow state is private, idempotent, reversible and excludes deactivated profiles',async()=>{
+  const {a,b,me}=await approvedProfile();
+  const id=me.profile.id,follow={action:'follow',id,enabled:true};
+  assert.equal((await a(follow)).ok,false);
+  assert.ok((await b(follow)).ok);
+  assert.ok((await b(follow)).ok);
+  assert.equal((await a({action:'author',id})).fans,1);
+  assert.equal((await a({action:'following'})).people.length,0);
+  assert.equal((await b({action:'following'})).people[0].id,id);
+  assert.ok((await b({...follow,enabled:false})).ok);
+  assert.equal((await b({action:'author',id})).following,false);
+  await b(follow);
+  await a({action:'hideProfile',version:me.version});
+  assert.deepEqual((await b({action:'following'})).people,[]);
+});
+
+test('closing and reopening a homepage does not reconnect past followers or bylines',async()=>{
+  const {a,b,me,moderator,docs}=await approvedProfile();
+  const byline=me.profile.id;
+  await b({action:'follow',enabled:true,id:byline});
+  const {id}=await a({...submit,byline});
+  await moderator({action:'moderate',decision:'approved',id,createdAt:docs.get(id).createdAt});
+  await a({action:'hideProfile',version:me.version});
+  const hidden=await a({action:'myProfile'});
+  assert.ok((await a({...newProfile,version:hidden.version})).ok);
+  const [row]=(await moderator({action:'profileQueue'})).posts;
+  assert.ok((await moderator({action:'profileReview',decision:'approved',id:row.id,version:row.version})).ok);
+  const reopened=(await a({action:'myProfile'})).profile;
+  assert.notEqual(reopened.id,byline);
+  const home=await b({action:'author',id:reopened.id});
+  assert.equal(home.following,false);
+  assert.equal(home.fans,0);
+  assert.equal(home.posts.length,0);
+  assert.equal((await b({action:'feed'})).posts[0].writer,undefined);
 });

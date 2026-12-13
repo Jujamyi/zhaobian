@@ -1,0 +1,60 @@
+<view class="page home">
+  <view wx:if="{{loading}}" class="muted">正在打开社区主页…</view>
+  <block wx:elif="{{editing}}">
+    <view class="heading">公开资料</view>
+    <view class="hint">仅用于社区署名，与你的私人档案分开保存。</view>
+    <view class="panel">
+      <canvas type="2d" id="avatarCanvas" style="position:fixed;left:-600px;top:0;width:160px;height:160px"/>
+      <image wx:if="{{avatar}}" class="portrait" src="data:image/jpeg;base64,{{avatar}}"/>
+      <image wx:else class="portrait" src="/assets/archive/cat.svg"/>
+      <view class="pair">
+        <button disabled="{{busy}}" bindtap="choosePhoto">选择头像</button>
+        <button wx:if="{{avatar}}" disabled="{{busy}}" bindtap="clearPhoto">恢复默认</button>
+      </view>
+      <view class="label">公开昵称</view>
+      <input class="input" value="{{name}}" placeholder="1 至 16 个字" maxlength="32" bindinput="nameInput"/>
+    </view>
+    <button class="primary" disabled="{{busy}}" loading="{{busy}}" bindtap="save">提交审核</button>
+    <button disabled="{{busy}}" bindtap="cancel">取消</button>
+  </block>
+  <block wx:else>
+    <view wx:if="{{manage || profile}}" class="cover">
+      <view class="eyebrow">{{manage?'我的社区主页':'社区作者'}}</view>
+      <view class="identity">
+        <image wx:if="{{profile && profile.avatar}}" class="portrait" src="data:image/jpeg;base64,{{profile.avatar}}"/>
+        <image wx:else class="portrait" src="/assets/archive/cat.svg"/>
+        <view class="bio">
+          <view class="heading">{{profile?profile.name:'设置公开资料'}}</view>
+          <view class="hint">{{manage?statusText:''}}{{profile?(manage?' · ':'')+fans+' 人关注':''}}</view>
+        </view>
+      </view>
+      <button wx:if="{{manage}}" class="primary" disabled="{{busy}}" bindtap="edit">{{profile||pendingName?'编辑公开资料':'设置昵称与头像'}}</button>
+      <button wx:elif="{{!own}}" class="{{following?'quiet':'primary'}}" disabled="{{busy}}" bindtap="follow">{{following?'已关注 · 取消关注':'＋ 关注'}}</button>
+    </view>
+    <view wx:if="{{notice}}" class="hint">{{notice}}</view>
+    <block wx:if="{{manage}}">
+      <view class="hint" wx:if="{{pendingName}}">待审核昵称 · {{pendingName}}</view>
+      <view class="error" wx:if="{{reason}}">审核反馈 · {{reason}}</view>
+      <view class="hint">新投稿默认匿名。资料通过审核后，可在投稿时选择署名。只有署名的公开帖子会显示在主页上。</view>
+      <button wx:if="{{profile||pendingName}}" class="close" disabled="{{busy}}" bindtap="hide">关闭主页并撤回署名</button>
+      <view class="label">我的关注 <text>仅自己可见 · 最近 30 位</text></view>
+      <view class="panel">
+        <view wx:if="{{!people[0]}}" class="hint">点开帖子下的署名，就能关注喜欢的作者。</view>
+        <view wx:for="{{people}}" wx:key="id" class="person" data-id="{{item.id}}" bindtap="openAuthor">
+          <image wx:if="{{item.avatar}}" src="data:image/jpeg;base64,{{item.avatar}}"/>
+          <image wx:else src="/assets/archive/cat.svg"/>
+          <view class="bio">{{item.name}}</view><text>›</text>
+        </view>
+      </view>
+    </block>
+    <block wx:if="{{profile}}">
+      <view class="label">署名手记 <text>最近 10 篇</text></view>
+      <view wx:if="{{!posts[0]}}" class="panel hint">还没有公开的署名手记。</view>
+      <view class="panel" wx:for="{{posts}}" wx:key="id" bindtap="openPost" data-id="{{item.id}}">
+        <view class="hint">{{item.category}} · {{item.date}}</view>
+        <view class="post">{{item.title}}　›</view>
+      </view>
+    </block>
+  </block>
+  <view wx:if="{{error}}" class="error">{{error}}<button wx:if="{{!editing}}" bindtap="load">重新加载</button></view>
+</view>

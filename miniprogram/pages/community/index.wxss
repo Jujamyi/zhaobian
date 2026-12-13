@@ -33,3 +33,4 @@
 .notice{color:#945637;font-size:22rpx;margin-top:10rpx}
 .headline{white-space:pre-line}
 .quantity{position:absolute;bottom:16rpx;right:16rpx;background:#172920ad;color:white;font-size:22rpx;border-radius:22rpx;padding:6rpx 16rpx}
+.feed .profile-link{background:#265345;color:#fff;border-radius:24rpx;margin-bottom:20rpx;font-size:26rpx}

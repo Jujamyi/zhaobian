@@ -11,7 +11,7 @@ function layout(photos){
 }
 Page({
  data:{...empty(),...layout([]),cloud:false,categories:C.categories,commercials:['请选择','无商业合作','有商业合作'],
-   preview:null,draftStatus:'',error:'',busy:false,loadError:false},
+   writer:null,signed:false,preview:null,draftStatus:'',error:'',busy:false,loadError:false},
  onLoad(options){
    const cloud=options.cloud==='1';
    this.postId=cloud?null:options.id||null;
@@ -36,6 +36,15 @@ Page({
      this.setData({title,text,categoryIndex,commercialIndex,usageDays,...layout(photos),draftStatus:'已恢复本机草稿'});
    }catch(error){this.setData({error:error.message,loadError:true});}
  },
+ async onShow(){
+   if(!this.data.cloud||this.checkedWriter)return;
+   this.checkedWriter=true;
+   try{
+     const {profile}=await request('myProfile');
+     if(this.alive!==false)this.setData({writer:profile});
+   }catch(e){if(this.alive!==false)this.setData({writerError:true});}
+ },
+ sign(e){if(!this.data.busy&&this.data.writer)this.setData({signed:e.detail.value});},
  onHide(){this.flush();},
  onUnload(){this.alive=false;this.flush();},
  update(patch){
@@ -62,7 +71,7 @@ Page({
        wx.removeStorageSync(this.key);
        this.dirty=false;
        this.requestId=requestId();
-       this.setData({...this.initial,...layout(this.initial.photos),draftStatus:'',error:'',preview:null});
+       this.setData({...this.initial,...layout(this.initial.photos),signed:false,draftStatus:'',error:'',preview:null});
      }catch(e){this.setData({error:'草稿清除失败，请重试'});}
    }});
  },
@@ -136,12 +145,14 @@ Page({
      catch(error){this.setData({busy:false,error:error.message});}
      return;
    }
-   wx.showModal({title:'提交社区审核？',content:'文字和所选照片会上传云端，审核通过后所有社区用户都能看到。请确认没有私人信息。',confirmText:'提交审核',
+   const byline=this.data.signed&&this.data.writer?this.data.writer.id:'';
+   const attribution=byline?'使用「'+this.data.writer.name+'」署名并关联公开主页。':'本篇匿名发布。';
+   wx.showModal({title:'提交社区审核？',content:attribution+'审核通过后文字和照片将公开，请确认没有私人信息。',confirmText:'提交审核',
      fail:()=>this.setData({busy:false}),
      success:async r=>{
        if(!r.confirm){this.setData({busy:false});return;}
        try{
-         await request('submit',{input,requestId:this.requestId});
+         await request('submit',{input,requestId:this.requestId,byline});
          this.finish();
        }catch(error){if(this.alive!==false)this.setData({busy:false,error:error.message});}
      }});

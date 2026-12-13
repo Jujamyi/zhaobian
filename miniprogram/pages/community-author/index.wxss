@@ -1,0 +1,19 @@
+.home{word-break:break-all}
+.cover,.panel{background:white;border-radius:32rpx;padding:32rpx;margin-bottom:22rpx}
+.cover{background:linear-gradient(135deg,#e0eddf,#f6ebd7)}
+.eyebrow{font-size:23rpx;letter-spacing:4rpx;color:#516c5b}
+.identity,.person,.pair{display:flex;align-items:center;gap:24rpx;margin:26rpx 0}
+.bio{flex:1;min-width:0}
+.heading{font-size:42rpx;font-weight:650}
+.portrait{display:block;width:146rpx;height:146rpx;border-radius:50%;border:5rpx solid white;margin:auto}
+.person image{width:74rpx;height:74rpx;border-radius:50%}
+.person{margin:12rpx 0}
+.hint,.label text,.error{font-size:25rpx;color:#617769;line-height:1.7;font-weight:400;margin:10rpx 0}
+.label{display:flex;align-items:center;justify-content:space-between;font-size:32rpx;font-weight:600;margin:30rpx 0 20rpx}
+.post{font-size:32rpx;font-weight:600}
+.home button{margin:0;width:100%;background:transparent;color:#365d49;font-size:28rpx;line-height:86rpx;padding:0;border-radius:46rpx}
+.home button::after{border:none}
+.home .primary{background:#285447;color:white}
+.home .quiet,.pair button{background:#fff9}
+.pair button{background:#e9f1e7}
+.home .close,.error{color:#985338;font-size:25rpx}

@@ -3,8 +3,8 @@ const M=require('../../shared/model'),C=require('../../shared/community');
 const store=C.createStore({getItem:k=>wx.getStorageSync(k),setItem:(k,v)=>wx.setStorageSync(k,v)},M.posts);
 Page({
  data:{mode:'',post:null,thread:null,expanded:'',working:false,error:'',loading:true},
- onLoad({mode,id}){
-   this.id=id;
+ onLoad({mode,id,writer}){
+   this.id=id;this.writer=writer;
    this.setData({mode});
  },
  onShow(){return this.reload();},
@@ -14,16 +14,23 @@ Page({
    const mode=this.data.mode;
    this.setData({loading:true,error:'',thread:null,working:false,post:null});
    try{
-     if(!['local','feed','mine','favorites'].includes(mode))throw Error('请从社区进入');
-     const posts=mode==='local'?store.list():(await request(mode)).posts;
+     if(!['local','feed','mine','favorites','author'].includes(mode))throw Error('请从社区进入');
+     const author=mode==='author'?await request('author',{id:this.writer}):null;
+     const posts=author?author.posts:mode==='local'?store.list():(await request(mode)).posts;
      if(ticket!==this.ticket)return;
      const post=posts.find(p=>p.id===this.id);
      if(!post)throw Error('列表已更新，请返回社区查看');
+     if(author)post.writer=author.profile;
      const art=post.art==='cat'||(!post.art&&post.category==='用品实测')?'cat':'dog';
      const label={pending:'待审核',approved:'已公开',rejected:'未通过',hidden:'已下架'}[post.status];
-     this.setData({post:{...post,art,author:post.own?'我':post.author||'爪边用户',label:label||(post.own?'仅本机可见':'示例')},expanded:post.id,loading:false});
+     this.setData({post:{...post,art,author:post.writer?post.writer.name:post.own?'我':post.author||'爪边用户',label:label||(post.own?'仅本机可见':'示例')},expanded:post.id,loading:false});
      if(mode!=='local'&&post.status==='approved')await this.interact('thread');
    }catch(error){if(ticket===this.ticket)this.setData({error:error.message,loading:false});}
+ },
+ openAuthor(){
+   if(!this.data.post.writer)return;
+   if(this.data.mode==='author')return wx.navigateBack();
+   wx.navigateTo({url:'/pages/community-author/index?id='+this.data.post.writer.id});
  },
  favorite(){
    try{store.toggleFavorite(this.id);this.reload();}

@@ -91,3 +91,29 @@ test('review waits for every distinct picture and fails closed on an image error
   await modal.success({confirm:false});modal=undefined;
   page.photoError(image(2));approve();assert.equal(modal,undefined);
 });
+
+test('signing is opt-in per submission and never restored from drafts',async()=>{
+  const storage=new Map(),calls=[];
+  let modal;
+  const request=async(action,data)=>{
+    if(action==='myProfile')return {profile:{id:'author-id',name:'小满'}};
+    calls.push(data);
+  };
+  const open=()=>editor(storage,{cloud:'1'},request,{showModal:o=>modal=o});
+  const page=open();
+  await page.onShow();
+  page.update(fields);
+  page.sign({detail:{value:true}});
+  page.onUnload();
+  const next=open();
+  await next.onShow();
+  assert.equal(next.data.signed,false);
+  next.save();
+  assert.match(modal.content,/匿名/);
+  await modal.success({confirm:false});
+  next.sign({detail:{value:true}});
+  next.save();
+  assert.match(modal.content,/小满/);
+  await modal.success({confirm:true});
+  assert.equal(calls[0].byline,'author-id');
+});

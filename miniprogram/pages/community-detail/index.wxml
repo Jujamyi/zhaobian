@@ -3,8 +3,9 @@
   <view wx:elif="{{error}}" class="message">{{error}}<button bindtap="reload">重新加载</button></view>
   <block wx:elif="{{post}}">
     <view class="byline">
-      <image src="/assets/archive/{{post.art}}.svg"/>
-      <view class="identity"><view>{{post.author}}</view><view class="meta">{{post.label}} {{post.date}}</view></view>
+      <image wx:if="{{post.writer && post.writer.avatar}}" bindtap="openAuthor" src="data:image/jpeg;base64,{{post.writer.avatar}}"/>
+      <image wx:else bindtap="openAuthor" src="/assets/archive/{{post.writer?'cat':post.art}}.svg"/>
+      <view class="identity" bindtap="openAuthor"><view>{{post.author}}{{post.writer?' ›':''}}</view><view class="meta">{{post.label}} {{post.date}}</view></view>
       <button wx:if="{{post.own && mode==='local'}}" bindtap="edit">编辑</button>
       <button wx:if="{{post.own}}" bindtap="remove" class="danger" disabled="{{working}}">删除</button>
       <button wx:elif="{{mode!=='local' && thread}}" data-action="report" bindtap="compose" disabled="{{working}}">举报</button>

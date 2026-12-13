@@ -1,3 +1,4 @@
+const profiles=require('./profiles');
 const interact=require('./interactions');
 const crypto=require('crypto');
 const {validate}=require('./community');
@@ -8,7 +9,7 @@ function postFields(input){
   return {photo:'',...validate(input)};
 }
 function expose(p,owner,privateView){
-  return {...postFields(p),id:p._id,status:p.status,own:p.owner===owner,date:p.createdAt.slice(0,10),
+  return {...postFields(p),...(p.byline?{byline:p.byline}:{}),id:p._id,status:p.status,own:p.owner===owner,date:p.createdAt.slice(0,10),
     ...(privateView?{reason:p.reason||'',reviewedAt:p.reviewedAt||'',createdAt:p.createdAt}:{})};
 }
 function createService(repo,identity,admins=[]){
@@ -20,8 +21,13 @@ function createService(repo,identity,admins=[]){
     const admin=admins.includes(reviewer);
     const mine=event.action==='mine';
     try{
+      if(['myProfile','saveProfile','hideProfile','author','follow','following','profileQueue','profileReview'].includes(event.action)){
+        return await profiles.handle(repo,event,{owner,reviewer,admin,kind,expose});
+      }
       if(['favorites','thread','like','favorite','comment','report','queue','resolve'].includes(event.action)){
-        return await interact(repo,event,{owner,reviewer,admin,kind,expose});
+        const result=await interact(repo,event,{owner,reviewer,admin,kind,expose});
+        if(event.action==='favorites'&&result.ok)result.posts=await profiles.decorate(repo,result.posts);
+        return result;
       }
       if(event.action==='reviewList'||event.action==='moderate'){
         if(!admin)return {ok:false,message:'仅社区管理员可审核'};
@@ -54,10 +60,15 @@ function createService(repo,identity,admins=[]){
         try{input=postFields(event.input);}catch(e){return {ok:false,message:e.message};}
         const id='post-'+hash(owner+':'+event.requestId);
         const doc={_id:id,kind,owner,status:'pending',createdAt:new Date().toISOString(),...input};
+        if(event.byline){
+          const profile=await profiles.getOwn(repo,owner);
+          if(!profile||!profile.visible||profile.publicId!==event.byline)return {ok:false,message:'公开资料已变化，请重新确认署名'};
+          doc.byline=profile.publicId;
+        }
         try{await repo.add(doc);}catch(e){
           const old=await repo.find({kind,owner,_id:id});
           if(!old.length)throw e;
-          if(JSON.stringify(postFields(old[0]))!==JSON.stringify(input))return {ok:false,message:'上次投稿已收到，请在我的投稿中查看'};
+          if(old[0].byline!==doc.byline||JSON.stringify(postFields(old[0]))!==JSON.stringify(input))return {ok:false,message:'上次投稿已收到，请在我的投稿中查看'};
         }
         return {ok:true,id};
       }
@@ -67,7 +78,7 @@ function createService(repo,identity,admins=[]){
       if(!mine&&event.action!=='feed')return {ok:false,message:'操作无效'};
       const docs=await repo.find(mine?{kind,owner}:{kind,status:'approved'});
       const posts=docs.filter(p=>p.kind===kind&&(mine?p.owner===owner:p.status==='approved')).map(p=>expose(p,owner,mine));
-      return {ok:true,posts,...(mine?{admin,accountId:reviewer}:{})};
+      return {ok:true,posts:await profiles.decorate(repo,posts),...(mine?{admin,accountId:reviewer}:{})};
     }catch(e){return {ok:false,message:'社区暂不可用，请稍后重试'};}
   };
 }

@@ -7,6 +7,7 @@
     <button class="{{scope==='post'?'chosen':''}}" data-scope="post" bindtap="switchScope">投稿</button>
     <button class="{{scope==='comment'?'chosen':''}}" data-scope="comment" bindtap="switchScope">待审评论</button>
     <button class="{{scope==='report'?'chosen':''}}" data-scope="report" bindtap="switchScope">举报处理</button>
+    <button class="{{scope==='profile'?'chosen':''}}" data-scope="profile" bindtap="switchScope">资料</button>
   </view>
   <view wx:if="{{scope==='post'}}" class="tabs">
     <button wx:for="{{tabs}}" wx:key="id" class="{{status===item.id?'chosen':''}}" disabled="{{busy}}" data-id="{{item.id}}" bindtap="select">{{item.title}}</button>

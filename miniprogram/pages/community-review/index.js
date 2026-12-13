@@ -13,7 +13,7 @@ Page({
     this.loadedPhotos=new Map();
     this.setData({busy:true,error:'',posts:[],more:false});
     try{
-      const {posts,more}=await request(scope==='post'?'reviewList':'queue',{scope,status,offset});
+      const {posts,more}=await request(scope==='post'?'reviewList':scope==='profile'?'profileQueue':'queue',{scope,status,offset});
       if(ticket!==this.ticket)return;
       if(!posts.length&&offset){
         this.setData({offset:0});
@@ -58,12 +58,12 @@ Page({
     const post=this.data.posts.find(p=>p.id===id);
     if(!post||!actions[decision])return;
     const approve=decision==='approved',scope=this.data.scope;
-    const target=scope==='post'?'投稿':scope==='comment'?'评论':decision==='hidden'?'被举报的原帖':'举报';
+    const target=scope==='profile'?'公开资料':scope==='post'?'投稿':scope==='comment'?'评论':decision==='hidden'?'被举报的原帖':'举报';
     if(approve&&post.photo&&(!post.photoReady||post.photoFailed))return;
     this.setData({busy:true});
     wx.showModal({
       title:actions[decision]+target+'？',
-      content:approve?(scope==='comment'?'这条评论将公开展示。':'《'+post.title+'》的文字及配图将公开展示。'):'',
+      content:approve?(scope==='profile'?'该昵称与头像将公开展示。':scope==='comment'?'这条评论将公开展示。':'《'+post.title+'》的文字及配图将公开展示。'):'',
       editable:!approve,placeholderText:decision==='hidden'?'给原作者的原因，勿含举报人信息':'填写处理原因（最多 120 字）',
       confirmText:approve?'确认公开':actions[decision],
       fail:()=>this.setData({busy:false}),
@@ -77,6 +77,7 @@ Page({
         }
         try{
           if(scope==='post')await request('moderate',{id,createdAt:post.createdAt,decision,reason,photoCount:post.photo?1+(post.extraPhotos||[]).length:0});
+          else if(scope==='profile')await request('profileReview',{id,version:post.version,decision,reason});
           else await request('resolve',{scope,id,decision,reason});
           if(!this.active)return;
           wx.showToast({title:'已'+actions[decision]});

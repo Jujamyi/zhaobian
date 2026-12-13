@@ -6,10 +6,11 @@
   <view class="modes">
     <button wx:for="{{tabs}}" wx:key="id" class="{{mode===item.id?'selected':''}}" bindtap="switchMode" data-mode="{{item.id}}">{{item.title}}</button>
   </view>
+  <button wx:if="{{mode==='mine'}}" class="profile-link" bindtap="author">我的社区主页 · 公开资料与关注　›</button>
   <button wx:if="{{admin && mode==='mine'}}" class="review-link" bindtap="review">社区审核管理　›</button>
   <view class="search-bar"><view class="lens"></view><input value="{{query}}" placeholder="搜索标题或正文" bindinput="search"/><button wx:if="{{mode!=='local'}}" disabled="{{busy}}" bindtap="reload">刷新</button></view>
   <view class="topics"><button wx:for="{{categories}}" wx:key="*this" class="{{category===item?'chosen':''}}" data-value="{{item}}" bindtap="filter">{{item}}</button></view>
-  <view class="hint">{{mode==='local'?'仅本机可见 · 切换到社区即可投稿':mode==='favorites'?'最近 10 次云收藏 · 仅自己可见':mode==='mine'?'最近 10 篇投稿 · 审核通过后公开':'最近 10 篇已审核经验 · 匿名展示'}}</view>
+  <view class="hint">{{mode==='local'?'仅本机可见 · 切换到社区即可投稿':mode==='favorites'?'最近 10 次云收藏 · 仅自己可见':mode==='mine'?'最近 10 篇投稿 · 审核通过后公开':'最近 10 篇已审核经验 · 点署名查看主页'}}</view>
   <view wx:if="{{busy}}" class="blank">正在加载…</view>
   <view wx:elif="{{error}}" class="blank">{{error}}<button bindtap="reload">重试</button></view>
   <view wx:elif="{{!shownPosts[0]}}" class="blank">{{mode==='favorites'?'暂无匹配的收藏':'还没有匹配的手记'}}</view>
@@ -26,7 +27,12 @@
           <view class="copy">
             <view class="headline">{{item.caption}}</view>
             <view wx:if="{{item.commercial==='yes'||mode==='mine'}}" class="notice">{{item.commercial==='yes'?'商业合作 ':''}}{{mode==='mine'?item.label:''}}</view>
-            <view class="byline"><image src="/assets/archive/{{item.art}}.svg"/><text class="author">{{item.author}}</text><text>{{mode==='local'&&!item.own?'示例':item.favorite?'♥':''}}</text></view>
+            <view wx:if="{{item.writer}}" class="byline" catchtap="author" data-writer="{{item.writer.id}}">
+              <image wx:if="{{item.writer.avatar}}" src="data:image/jpeg;base64,{{item.writer.avatar}}"/>
+              <image wx:else src="/assets/archive/cat.svg"/>
+              <text class="author">{{item.author}}</text><text>›</text>
+            </view>
+            <view wx:else class="byline"><image src="/assets/archive/{{item.art}}.svg"/><text class="author">{{item.author}}</text><text>{{mode==='local'&&!item.own?'示例':item.favorite?'♥':''}}</text></view>
           </view>
         </view>
       </block>

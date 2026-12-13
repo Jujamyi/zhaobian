@@ -40,8 +40,12 @@
     <image wx:for="{{photos}}" class="full" mode="widthFix" src="data:image/jpeg;base64,{{item}}"/>
     <view class="body">{{preview.text}}</view>
   </view>
+  <view wx:if="{{cloud && writer}}" class="row days">
+    <text>署名「{{writer.name}}」并关联主页</text>
+    <switch color="#285447" checked="{{signed}}" disabled="{{busy}}" bindchange="sign"/>
+  </view>
   <view wx:if="{{error}}" class="error">{{error}}</view>
   <button wx:if="{{!preview}}" class="primary" disabled="{{busy||loadError}}" loading="{{busy}}" bindtap="previewPost">预览手记</button>
   <button wx:else class="primary" disabled="{{busy}}" loading="{{busy}}" bindtap="save">{{cloud?'提交审核':'保存到本机社区'}}</button>
-  <view class="hint">{{cloud?'审核通过后匿名公开，请检查照片和文字中的私人信息。':'保存到本机的手记不会自动上传。'}}</view>
+  <view class="hint">{{cloud?(signed?'审核通过后将署名公开。':writerError?'未能读取公开资料，本篇匿名发布。':'默认匿名发布，可在「我的投稿」设置公开资料。'):'保存到本机的手记不会自动上传。'}}</view>
 </view>
