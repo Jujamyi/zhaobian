@@ -1,0 +1,36 @@
+<view class="article">
+  <view wx:if="{{loading}}" class="message">正在打开手记…</view>
+  <view wx:elif="{{error}}" class="message">{{error}}<button bindtap="reload">重新加载</button></view>
+  <block wx:elif="{{post}}">
+    <view class="byline">
+      <image src="/assets/archive/{{post.art}}.svg"/>
+      <view class="identity"><view>{{post.author}}</view><view class="meta">{{post.label}} {{post.date}}</view></view>
+      <button wx:if="{{post.own && mode==='local'}}" bindtap="edit">编辑</button>
+      <button wx:if="{{post.own}}" bindtap="remove" class="danger" disabled="{{working}}">删除</button>
+      <button wx:elif="{{mode!=='local' && thread}}" data-action="report" bindtap="compose" disabled="{{working}}">举报</button>
+    </view>
+    <image wx:if="{{post.photo}}" class="hero-photo" mode="widthFix" src="data:image/jpeg;base64,{{post.photo}}"/>
+    <image wx:else class="hero-art" mode="aspectFill" src="/assets/archive/{{post.art}}-cover.svg"/>
+    <view class="context">{{post.category}} · {{post.commercial==='yes'?'商业合作':'非商业合作'}}{{post.usageDays?' · 使用 '+post.usageDays+' 天':''}}</view>
+    <view class="headline">{{post.title}}</view>
+    <view class="body">{{post.text}}</view>
+    <view wx:if="{{mode==='mine' && post.reason}}" class="feedback">审核反馈 · {{post.reason}}</view>
+    <view wx:if="{{mode==='local'}}" class="dock">
+      <text class="meta">{{post.own?'仅本机可见':'示例内容'}}</text>
+      <button class="primary" bindtap="favorite">{{post.favorite?'★ 已收藏':'☆ 收藏经验'}}</button>
+    </view>
+    <block wx:elif="{{thread}}">
+      <view class="comments">最新评论</view>
+      <view wx:if="{{!thread.comments[0]}}" class="meta">还没有公开评论，来聊聊你的经验吧。</view>
+      <view wx:for="{{thread.comments}}" wx:key="id" class="reply">
+        <view class="meta">{{item.own?'我':'爪边用户'}} · {{item.date}}</view>
+        <view class="body">{{item.text}}</view>
+      </view>
+      <view class="dock">
+        <button class="primary" data-action="comment" bindtap="compose" disabled="{{working}}">写评论</button>
+        <button class="{{thread.liked?'on':''}}" data-action="like" bindtap="mark" disabled="{{working}}">{{thread.liked?'♥':'♡'}} {{thread.likes}}</button>
+        <button class="{{thread.saved?'on':''}}" data-action="favorite" bindtap="mark" disabled="{{working}}">{{thread.saved?'★ 已收藏':'☆ 收藏'}}</button>
+      </view>
+    </block>
+  </block>
+</view>

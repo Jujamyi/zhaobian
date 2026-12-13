@@ -1,0 +1,20 @@
+.article{padding:20rpx 34rpx calc(180rpx + env(safe-area-inset-bottom));word-break:break-all}
+.article button{margin:0;padding:0 18rpx;font-weight:500;font-size:27rpx;line-height:80rpx;color:#416552;background:transparent;border-radius:44rpx}
+.article button::after{border:none}
+.article .danger,.dock .on{color:#a04c30}
+.byline,.dock{display:flex;align-items:center;gap:16rpx}
+.byline{margin-bottom:22rpx;font-size:29rpx;font-weight:600}
+.byline image{width:84rpx;height:84rpx;border-radius:50%}
+.identity{flex:1}
+.meta,.message{font-size:25rpx;color:#728176;line-height:1.8;font-weight:400}
+.hero-art,.hero-photo{display:block;width:100%;border-radius:32rpx;background:#e4eee5}
+.hero-art{height:550rpx}
+.context{font-size:25rpx;color:#8e5a38;margin-top:30rpx}
+.headline{font-size:42rpx;font-weight:650;line-height:1.48;margin:14rpx 0 22rpx}
+.body{white-space:pre-wrap;font-size:31rpx;line-height:1.85}
+.feedback{margin-top:30rpx;color:#804528;background:#f5e9d6;padding:28rpx;border-radius:20rpx}
+.comments{border-top:1rpx solid #dde2d9;margin:50rpx 0 22rpx;padding-top:32rpx;font-size:32rpx;font-weight:600}
+.reply{margin:20rpx 0}
+.reply .body{font-size:28rpx}
+.dock{position:fixed;bottom:0;left:0;right:0;background:#fff;padding:18rpx 32rpx calc(18rpx + env(safe-area-inset-bottom));box-shadow:0 -8rpx 36rpx #183d3010;justify-content:space-between}
+.dock .primary{color:white;background:#295547;padding:0 46rpx}

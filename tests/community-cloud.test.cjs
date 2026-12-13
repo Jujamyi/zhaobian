@@ -240,14 +240,24 @@ test('cloud interaction controls reload counts and remove a saved post without a
   page.setData=d=>Object.assign(page.data,d);
   const tap=dataset=>({currentTarget:{dataset}});
   await page.switchMode(tap({mode:'feed'}));
-  await page.expand(tap({id}));
+  const feed=page;
+  feed.setData=d=>Object.assign(feed.data,d);
+  vm.runInNewContext(fs.readFileSync('miniprogram/pages/community-detail/index.js','utf8'),{
+    Page:p=>page=p,require:name=>modules[name],wx:{showToast:()=>assert.fail('unexpected error')}
+  });
+  page.setData=d=>Object.assign(page.data,d);
+  page.onLoad({id,mode:'feed'});
+  await page.onShow();
+  assert.equal(page.data.post.id,id);
   await page.mark(tap({action:'like'}));
   assert.equal(page.data.thread.likes,1);
   await page.mark(tap({action:'favorite'}));
-  await page.switchMode(tap({mode:'favorites'}));
-  assert.equal(page.data.shownPosts[0].id,id);
-  await page.expand(tap({id}));
+  await feed.switchMode(tap({mode:'favorites'}));
+  assert.equal(feed.data.shownPosts[0].id,id);
+  page.onLoad({id,mode:'favorites'});
+  await page.onShow();
   await page.mark(tap({action:'favorite'}));
-  assert.equal(page.data.shownPosts.length,0);
+  await feed.onShow();
+  assert.equal(feed.data.shownPosts.length,0);
   assert.equal(page.data.working,false);
 });

@@ -1,35 +1,34 @@
-<view class="page"><view class="kicker">LITTLE MOMENTS, BIG LOVE</view><view class="title">今天，也要好好陪伴。</view><view class="modes"><button wx:for="{{tabs}}" wx:key="id" class="{{mode===item.id?'selected':''}}" bindtap="switchMode" data-mode="{{item.id}}">{{item.title}}</button></view>
-<button wx:if="{{admin && mode==='mine'}}" class="review-link" bindtap="review">社区审核管理　›</button>
-<input class="input" value="{{query}}" placeholder="搜索标题或正文" bindinput="search"/><view wx:if="{{mode==='local'}}" class="hero"><view class="hero-title">它的小日子，你的大幸福。</view><view class="muted">把真实的养宠经验，分享给未来的自己。</view></view><view class="chips"><view wx:for="{{categories}}" wx:key="*this" class="chip {{category===item?'active':''}}" data-value="{{item}}" bindtap="filter">{{item}}</view></view><view class="row actions">
-  <view class="button" bindtap="publish">{{mode==='local'?'＋ 写本机经验':'＋ 投稿到社区'}}</view>
-  <button wx:if="{{mode!=='local'}}" disabled="{{busy}}" bindtap="reload">刷新</button>
-</view>
-<view class="muted">{{mode==='local'?'仅本机可见 · 切换到社区即可投稿':mode==='favorites'?'最近 10 次云收藏 · 仅自己可见':mode==='mine'?'最近 10 篇投稿 · 审核通过后公开':'最近 10 篇已审核经验 · 匿名展示'}}</view>
-<view wx:if="{{busy}}" class="card copy">正在加载…</view>
-<view wx:elif="{{error}}" class="card copy">{{error}}<button bindtap="reload">重试</button></view>
-<view wx:elif="{{!shownPosts[0]}}" class="card copy">{{mode==='favorites'?'暂无匹配的收藏，去社区看看吧。':'暂无相关经验，换个关键词或分享你的第一篇吧。'}}</view><block wx:else><view wx:for="{{shownPosts}}" wx:key="id" class="card copy"><block wx:if="{{mode!=='local'}}">
-  <view class="row"><text class="tag">{{item.category}} · {{item.commercial==='yes'?'商业合作':'非商业合作'}}</text><text class="muted">{{item.label}}</text></view>
-  <view class="post-heading">{{item.title}}</view>
-  <image wx:if="{{item.photo}}" mode="widthFix" class="post-image" src="data:image/jpeg;base64,{{item.photo}}"/>
-  <view class="body">{{item.text}}</view>
-  <view class="feedback" wx:if="{{mode==='mine' && item.reason}}">审核反馈 · {{item.reason}}</view>
-  <view class="row"><text class="muted">{{item.own?'我':'爪边用户'}} · {{item.date}}{{item.usageDays?' · 使用 '+item.usageDays+' 天':''}}</text>
-    <button wx:if="{{item.own}}" class="withdraw" data-id="{{item.id}}" bindtap="withdraw">删除</button>
+<view class="feed">
+  <view class="row mast">
+    <view><view class="eyebrow">PAW JOURNAL</view><view class="heading">养宠手记</view></view>
+    <button class="publish" bindtap="publish">{{mode==='local'?'＋ 写手记':'＋ 投稿'}}</button>
   </view>
-  <block wx:if="{{item.status==='approved'}}">
-    <button class="discussion" data-id="{{item.id}}" bindtap="expand" disabled="{{working}}">{{expanded===item.id?'收起互动':'点赞 · 收藏 · 评论　›'}}</button>
-    <block wx:if="{{expanded===item.id && thread}}">
-      <view class="tools">
-        <button class="{{thread.liked?'on':''}}" disabled="{{working}}" data-action="like" bindtap="mark">{{thread.liked?'♥ 已赞':'♡ 点赞'}} {{thread.likes}}</button>
-        <button class="{{thread.saved?'on':''}}" disabled="{{working}}" data-action="favorite" bindtap="mark">{{thread.saved?'★ 已收藏':'☆ 收藏'}}</button>
-        <button disabled="{{working}}" data-action="report" bindtap="compose">举报</button>
-      </view>
-      <view class="row"><text class="muted">最新评论</text><button class="reply" disabled="{{working}}" data-action="comment" bindtap="compose">写评论</button></view>
-      <view wx:if="{{!thread.comments[0]}}" class="muted">还没有公开评论</view>
-      <view wx:for="{{thread.comments}}" wx:for-item="reply" wx:key="id" class="comment">
-        <view class="muted">{{reply.own?'我':'爪边用户'}} · {{reply.date}}</view>{{reply.text}}
-      </view>
-    </block>
-  </block>
-</block>
-<block wx:else><view data-id="{{item.id}}" bindtap="view"><view class="tag">{{item.category}} · {{item.commercial==='yes'?'商业合作':'非商业合作'}}</view><view class="section">{{item.title}}</view><view class="muted">{{item.own?'我 · 仅本机可见':item.author+' · 示例'}}</view><view class="tag">{{item.favorite?'♥ 已收藏':'♡ 查看详情与收藏'}}</view></view><view wx:if="{{item.own}}" class="row" style="margin-top:20rpx"><button size="mini" data-id="{{item.id}}" bindtap="edit">编辑经验</button><button size="mini" data-id="{{item.id}}" bindtap="remove">删除经验</button></view></block></view></block></view>
+  <view class="modes">
+    <button wx:for="{{tabs}}" wx:key="id" class="{{mode===item.id?'selected':''}}" bindtap="switchMode" data-mode="{{item.id}}">{{item.title}}</button>
+  </view>
+  <button wx:if="{{admin && mode==='mine'}}" class="review-link" bindtap="review">社区审核管理　›</button>
+  <view class="search-bar"><view class="lens"></view><input value="{{query}}" placeholder="搜索标题或正文" bindinput="search"/><button wx:if="{{mode!=='local'}}" disabled="{{busy}}" bindtap="reload">刷新</button></view>
+  <view class="topics"><button wx:for="{{categories}}" wx:key="*this" class="{{category===item?'chosen':''}}" data-value="{{item}}" bindtap="filter">{{item}}</button></view>
+  <view class="hint">{{mode==='local'?'仅本机可见 · 切换到社区即可投稿':mode==='favorites'?'最近 10 次云收藏 · 仅自己可见':mode==='mine'?'最近 10 篇投稿 · 审核通过后公开':'最近 10 篇已审核经验 · 匿名展示'}}</view>
+  <view wx:if="{{busy}}" class="blank">正在加载…</view>
+  <view wx:elif="{{error}}" class="blank">{{error}}<button bindtap="reload">重试</button></view>
+  <view wx:elif="{{!shownPosts[0]}}" class="blank">{{mode==='favorites'?'暂无匹配的收藏':'还没有匹配的手记'}}</view>
+  <view wx:else class="waterfall">
+    <view wx:for="{{columns}}" wx:for-item="col" wx:key="*this" class="column">
+      <block wx:for="{{shownPosts}}" wx:key="id">
+        <view wx:if="{{item.column===col}}" class="story" data-id="{{item.id}}" bindtap="view">
+          <view class="cover" style="height:{{item.height}}rpx">
+            <image wx:if="{{item.photo}}" mode="aspectFill" src="data:image/jpeg;base64,{{item.photo}}"/>
+            <image wx:else mode="aspectFill" src="/assets/archive/{{item.art}}-cover.svg"/>
+            <text class="category">{{item.category}}</text>
+          </view>
+          <view class="copy">
+            <view class="headline">{{item.caption}}</view>
+            <view wx:if="{{item.commercial==='yes'||mode==='mine'}}" class="notice">{{item.commercial==='yes'?'商业合作 ':''}}{{mode==='mine'?item.label:''}}</view>
+            <view class="byline"><image src="/assets/archive/{{item.art}}.svg"/><text class="author">{{item.author}}</text><text>{{mode==='local'&&!item.own?'示例':item.favorite?'♥':''}}</text></view>
+          </view>
+        </view>
+      </block>
+    </view>
+  </view>
+</view>

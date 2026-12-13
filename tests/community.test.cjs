@@ -33,10 +33,22 @@ test('browser and native community domain files are identical',()=>{
 });
 test('native page publication can be filtered and viewed via the actual page controller',()=>{
  const {adapter,store}=setup();store.save(post);let config,shown;
- global.Page=p=>{config=p;};global.wx={getStorageSync:adapter.getItem,setStorageSync:adapter.setItem,showModal:p=>{shown=p;},showToast:()=>{}};
+ global.Page=p=>{config=p;};global.wx={getStorageSync:adapter.getItem,setStorageSync:adapter.setItem,navigateTo:p=>{shown=p;},showToast:()=>{}};
  const file=require.resolve('../miniprogram/pages/community/index');delete require.cache[file];
  try{require(file);config.setData=function(value){Object.assign(this.data,value);};config.onShow();assert.equal(config.data.shownPosts.length,3);
+ assert.deepEqual(config.data.shownPosts.map(p=>p.column),[0,1,1]);
+ assert.equal(config.data.shownPosts[2].caption,'一只挑剔小猫\n的猫窝测评');
+ assert.equal(config.data.shownPosts[2].art,'cat');
  config.search({detail:{value:'公园'}});assert.equal(config.data.shownPosts.length,1);config.filter({currentTarget:{dataset:{value:'饮食日记'}}});assert.equal(config.data.shownPosts.length,0);
- config.view({currentTarget:{dataset:{id:store.list()[0].id}}});assert.match(shown.content,/仅本机可见/);
+ config.filter({currentTarget:{dataset:{value:'全部'}}});
+ const id=store.list()[0].id;
+ config.view({currentTarget:{dataset:{id}}});
+ assert.equal(shown.url,'/pages/community-detail/index?mode=local&id='+id);
+ const detail=require.resolve('../miniprogram/pages/community-detail/index');
+ delete require.cache[detail];require(detail);delete require.cache[detail];
+ config.setData=function(v){Object.assign(this.data,v);};
+ config.onLoad({mode:'local',id});config.onShow();
+ assert.equal(config.data.post.label,'仅本机可见');
+ config.favorite();assert.equal(config.data.post.favorite,true);
  }finally{delete global.Page;delete global.wx;delete require.cache[file];}
 });
