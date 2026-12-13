@@ -25,6 +25,32 @@ async function request(action,data={}){
     report.result=(await untilDone()).probe;assert.match(report.result.read,/permission.?denied|DATABASE_PERMISSION_DENIED/i);assert.match(report.result.write,/permission.?denied|DATABASE_PERMISSION_DENIED/i);report.checks.push('direct client read and write both denied');
   }else if(mode==='identity'){
     const s=await method('login');assert.equal(s.loggedIn,true,s.error);assert.equal(s.error,'');report.checks.push('trusted WeChat identity');report.storageEnabled=s.storageEnabled;
+  }else if(mode==='portrait'){
+    let s=await method('login');assert.equal(s.loaded,true,s.error);
+    await method('edit',{currentTarget:{dataset:{}}});
+    await wait(500);
+    await bounded(mp.evaluate(marker=>{
+      const p=getCurrentPages().slice(-1)[0];
+      p.setData({busy:true,name:marker,sex:'female',birthday:'2023-01-01',arrived:'2024-02-29'});
+      wx.createSelectorQuery().in(p).select('#avatarCanvas').node(r=>{
+        if(!r||!r.node){p.setData({busy:false,error:'No canvas'});return;}
+        const canvas=r.node;canvas.width=220;canvas.height=180;
+        const ctx=canvas.getContext('2d');ctx.fillStyle='#ffce8b';ctx.fillRect(0,0,220,180);
+        ctx.fillStyle='#305b4b';ctx.fillRect(55,35,110,110);
+        wx.canvasToTempFilePath({canvas,success:x=>p.preparePhoto(x.tempFilePath),fail:e=>p.setData({busy:false,error:e.errMsg})},p);
+      }).exec();return true;
+    },marker));
+    s=await untilDone();assert.equal(s.error,'');assert.ok(s.avatar.startsWith('/9j/'));const avatar=s.avatar;
+    report.checks.push('canvas thumbnail');
+    s=await method('save');assert.equal(s.error,'');const pet=s.pets.find(p=>p.name===marker);assert.ok(pet);createdId=pet.id;
+    await bounded(mp.navigateBack());await bounded(mp.navigateTo('/pages/account/index'));s=await method('login');
+    const item=s.pets.find(p=>p.id===createdId);assert.ok(item.avatar===avatar&&item.age&&item.days&&item.sex==='female');
+    report.checks.push('cloud portrait and dates reload');
+    const who=await request('identity');
+    const removed=await request('remove',{id:createdId,expectedUserId:who.userId,expectedRevision:s.revision});
+    assert.equal(removed.ok,true,removed.message);createdId=null;report.checks.push('remove test pet');
+    await bounded(mp.switchTab('/pages/profile/index'));await wait(500);
+    s=await untilDone();assert.equal(s.unified,true);report.checks.push('unified profile tab');
   }else{
     let s=await method('login');assert.equal(s.loggedIn,true,s.error);assert.equal(s.loaded,true,s.error);assert.equal(s.error,'');report.checks.push('trusted identity and list');
     await method('edit',{currentTarget:{dataset:{}}});await bounded(mp.evaluate(marker=>{getCurrentPages().slice(-1)[0].setData({name:marker,breed:'模拟器临时验收',birthday:'',speciesIndex:0});return true;},marker));s=await method('save');assert.equal(s.error,'');const own=s.pets.find(p=>p.name===marker);assert.ok(own);createdId=own.id;report.checks.push('create cloud pet');

@@ -1,0 +1,2 @@
+@import "../../shared/archive.wxss";
+.archive .button{margin:34rpx 0 20rpx}

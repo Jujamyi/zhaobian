@@ -13,7 +13,30 @@
       const date=new Date(birthday+'T12:00:00');
       if(!/^\d{4}-\d{2}-\d{2}$/.test(birthday)||!Number.isFinite(date.getTime())||date.getFullYear()!==Number(birthday.slice(0,4))||date.getMonth()+1!==Number(birthday.slice(5,7))||date.getDate()!==Number(birthday.slice(8,10))||birthday>limit)throw new Error('生日需要是有效日期，且不能晚于今天');
     }
-    return {name,species:input.species,breed,birthday};
+    const pet={name,species:input.species,breed,birthday};
+    if(input.sex!==undefined){
+      if(!['','male','female'].includes(input.sex))throw new Error('请选择有效性别');
+      pet.sex=input.sex;
+    }
+    if(input.arrived!==undefined){
+      if(typeof input.arrived!=='string')throw new Error('到家日期格式错误');
+      if(input.arrived){
+        try{validate({name,species:input.species,birthday:input.arrived},now);}catch(e){throw new Error('到家日期需有效且不能晚于今天');}
+        if(birthday&&input.arrived<birthday)throw new Error('到家日期不能早于生日');
+      }
+      pet.arrived=input.arrived;
+    }
+    if(input.avatar!==undefined)pet.avatar=validateAvatar(input.avatar);
+    return pet;
+  }
+  function validateAvatar(value){
+    if(value==='')return '';
+    if(typeof value!=='string'||value.length>32768||value.length%4!==0||!/^[/]9j[/][A-Za-z0-9+/]+={0,2}$/.test(value))throw new Error('请选择较小的 JPEG 头像');
+    return value;
+  }
+  function profile(input){
+    if(!input||typeof input.nickname!=='string'||Array.from(input.nickname.trim()).length>20)throw new Error('昵称最多20个字');
+    return {nickname:input.nickname.trim(),avatar:validateAvatar(input.avatar)};
   }
   function createStore(adapter){
     function read(){
@@ -89,6 +112,6 @@
     return {type:input.type,date:input.date,note,weight};
   }
   function validateMemorial(input){const title=String(input.title||'').trim(),message=String(input.message||'').trim();if(!title||Array.from(title).length>40)throw new Error('纪念页标题需要1至40个字');if(Array.from(message).length>2000)throw new Error('纪念文字最多2000个字');return {title,message};}
-  const api={validate,validateEvent,validateMemorial,createStore,key};
+  const api={validate,profile,validateAvatar,validateEvent,validateMemorial,createStore,key};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Pets=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

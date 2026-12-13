@@ -1,7 +1,9 @@
 const Pets = require('../../shared/pets');
 const store = Pets.createStore({getItem:k=>wx.getStorageSync(k),setItem:(k,v)=>wx.setStorageSync(k,v)});
 Page({
-  data:{name:'',breed:'',birthday:'',speciesIndex:0,speciesLabels:['狗狗','猫咪'],error:'',busy:false,loadError:false},
+  ...require('../../shared/portrait').methods,
+  onUnload(){this.alive=false;},
+  data:{avatar:'',sex:'',arrived:'',name:'',breed:'',birthday:'',speciesIndex:0,speciesLabels:['狗狗','猫咪'],error:'',busy:false,loadError:false},
   onLoad(options){
     this.petId=options.id||null;
     if(this.petId){try{const pet=store.list().find(p=>p.id===this.petId);if(!pet)throw new Error('档案已不存在，请返回');this.setData({...pet,speciesIndex:pet.species==='cat'?1:0});}catch(error){this.setData({error:error.message,loadError:true});}}

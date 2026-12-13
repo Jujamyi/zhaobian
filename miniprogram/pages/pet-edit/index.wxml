@@ -1,14 +1,12 @@
-<view class="page">
-  <view class="title">记录我们的初次相遇。</view>
+<view class="archive">
+  <view class="title">宠物资料</view><include src="../../shared/avatar.wxml"/>
   <view class="section small">宠物名字 *</view>
   <input class="input" value="{{name}}" maxlength="40" data-field="name" bindinput="field" placeholder="1至20个字"/>
   <view class="section small">物种 *</view>
   <picker range="{{speciesLabels}}" value="{{speciesIndex}}" bindchange="species"><view class="input">{{speciesLabels[speciesIndex]}} ▾</view></picker>
   <view class="section small">品种（选填）</view>
   <input class="input" value="{{breed}}" maxlength="40" data-field="breed" bindinput="field" placeholder="例如：金毛、家猫"/>
-  <view class="section small">生日（选填）</view>
-  <picker mode="date" value="{{birthday}}" data-field="birthday" bindchange="field"><view class="input">{{birthday||'选择生日'}} ▾</view></picker>
-  <view class="tag" bindtap="clearBirthday">清空生日</view>
+  <include src="../../shared/pet-dates.wxml"/>
   <view wx:if="{{error}}" class="section small" style="color:#b3553a">{{error}}</view>
   <button class="button" disabled="{{busy||loadError}}" loading="{{busy}}" bindtap="save">保存档案</button>
   <view class="muted">仅保存在当前设备，不上传资料。清理小程序数据后无法恢复。</view>

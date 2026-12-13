@@ -7,7 +7,7 @@ const {createClient}=require('../miniprogram/shared/cloud-pets');
 const pet={name:'豆豆',species:'dog',breed:'',birthday:''};
 function fixture(enabled=true){
   const docs=new Map();let context={OPENID:'person-a',APPID:'app-a'},calls=0;
-  const repo={async get(id){calls++;return docs.has(id)?structuredClone(docs.get(id)):null;},async commit(id,rev,pets,time,events,memorials,planetStyle){const old=docs.get(id);if((old?old.revision:0)!==rev)return false;docs.set(id,{ownerId:id,schemaVersion:1,revision:rev+1,pets:structuredClone(pets),events:structuredClone(events),memorials:structuredClone(memorials),planetStyle:structuredClone(planetStyle),updatedAt:time});return true;}};
+  const repo={async get(id){calls++;return docs.has(id)?structuredClone(docs.get(id)):null;},async commit(id,rev,pets,time,events,memorials,planetStyle,profile){const old=docs.get(id);if((old?old.revision:0)!==rev)return false;docs.set(id,{ownerId:id,schemaVersion:1,revision:rev+1,pets:structuredClone(pets),events:structuredClone(events),memorials:structuredClone(memorials),planetStyle:structuredClone(planetStyle),profile:structuredClone(profile),updatedAt:time});return true;}};
   const handler=createHandler(repo,{getIdentity:()=>context,storageEnabled:enabled});
   return {handler,docs,repo,setContext:v=>context=v,get calls(){return calls;}};
 }
@@ -60,7 +60,9 @@ test('client rejects malformed responses and transport failures',async()=>{
 });
 function pageFixture(client,raw=''){
   let definition,modal;const wx={getStorageSync:()=>raw,setStorageSync(){throw new Error('Local data must stay unchanged');},showModal:x=>modal=x};
-  vm.runInNewContext(fs.readFileSync('miniprogram/pages/account/index.js','utf8'),{wx,Page:x=>definition=x,require:p=>p.includes('cloud-pets')?{createClient:()=>client}:require('../miniprogram/shared/pets'),Date,Math,JSON});
+  const mod={exports:{}};
+  vm.runInNewContext(fs.readFileSync('miniprogram/shared/account.js','utf8'),{module:mod,require:p=>p.includes('cloud-pets')?{createClient:()=>client}:require('../miniprogram/shared/'+p.slice(2)),Date,Math,JSON});
+  definition=mod.exports(wx);
   const page={...definition,data:structuredClone(definition.data),setData(x){Object.assign(this.data,x);}};page.onLoad();return {page,get modal(){return modal;}};
 }
 test('page list failure offers retry without presenting empty success',async()=>{const f=pageFixture({login:async()=>({storageEnabled:true}),list:async()=>{throw new Error('读取失败');}});await f.page.login();assert.equal(f.page.data.loaded,false);assert.equal(f.page.data.error,'读取失败');});
@@ -156,3 +158,42 @@ test('cloud planet page keeps appearance on failure and maps memorial to cloud p
  await p.chooseStyle({currentTarget:{dataset:{field:'theme',value:'night'}}});assert.equal(p.data.appearance.theme,'dusk');assert.match(p.data.styleError,/版本冲突/);p.view({currentTarget:{dataset:{id:'mem1'}}});assert.equal(url,'/pages/cloud-memorial/index?petId=pet1');
 });
 test('server and client planet domains match',()=>assert.equal(fs.readFileSync('cloudfunctions/zhaobianPetsV1/planet.js','utf8').replace(/\r\n/g,'\n'),fs.readFileSync('demo/planet.js','utf8').replace(/\r\n/g,'\n')));
+
+test('profile is private, versioned and preserved by legacy updates',async()=>{
+ const f=fixture(),s=await session(f),avatar='/9j/2Q==';
+ const profile={nickname:'  星星  ',avatar};
+ let r=await s.call('saveProfile',{input:profile,expectedRevision:0});
+ assert.equal(r.profile.nickname,'星星');assert.equal(r.profile.avatar,avatar);
+ assert.equal((await s.call('saveProfile',{input:profile,expectedRevision:0})).code,'CONFLICT');
+ r=await s.call('save',{input:{...pet,sex:'female',arrived:'2024-05-02',avatar},requestId:'profile-pet',expectedRevision:1});
+ const id=r.pets[0].id;
+ r=await s.call('save',{input:{...pet,name:'旧端修改'},id,expectedRevision:2});
+ assert.equal(r.pets[0].avatar,avatar);assert.equal(r.pets[0].arrived,'2024-05-02');assert.equal(r.pets[0].sex,'female');
+ assert.equal(r.profile.nickname,'星星');
+ for(const input of [{nickname:'长'.repeat(21),avatar:''},{nickname:'昵称',avatar:'https://example.org/p.jpg'},{nickname:'昵称',avatar:'/9j/'+ 'A'.repeat(33000)}]){
+  assert.equal((await s.call('saveProfile',{input,expectedRevision:3})).code,'INVALID');
+ }
+ f.setContext({OPENID:'person-b',APPID:'app-a'});const b=await session(f);assert.deepEqual((await b.call('list')).profile,{nickname:'',avatar:''});
+});
+test('local backup restores new pet attributes, rejects invalid dates and external photo URLs',()=>{
+ const pets=require('../demo/pets'),backup=require('../demo/backup'),data=new Map();
+ const adapter={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
+ const store=pets.createStore(adapter),input={...pet,birthday:'2023-04-05',arrived:'2024-02-29',sex:'female',avatar:'/9j/2Q=='};
+ for(const patch of [{sex:'bad'},{arrived:'2023-02-29'},{arrived:'2020-01-01'},{arrived:'2999-01-01'},{avatar:'file://bad'}])assert.throws(()=>store.save({...input,...patch}));
+ store.save(input);const service=backup.createService(adapter),original=store.list(),file=service.exportFile();store.remove(original[0].id);service.restore(file.text,service.preview(file.text));assert.deepEqual(store.list(),original);
+});
+test('calendar age and inclusive companionship handle year and month boundaries',()=>{
+ const {describe}=require('../miniprogram/shared/portrait');
+ const now=new Date(2026,0,1);
+ assert.equal(describe({birthday:'2024-01-02'},now).age,'1岁11个月');
+ assert.equal(describe({arrived:'2025-12-31'},now).days,'相伴第 2 天');
+ assert.equal(describe({arrived:'2026-01-01'},now).days,'相伴第 1 天');
+ assert.equal(describe({},now).age,'');
+});
+test('cancelled and failed image choices retain previous avatar and unlock form',()=>{
+ const {methods}=require('../miniprogram/shared/portrait');
+ const p={data:{avatar:'existing'},setData(x){Object.assign(this.data,x);}};
+ try{for(const errMsg of ['chooseMedia:fail cancel','permission denied']){
+ global.wx={chooseMedia:args=>args.fail({errMsg})};methods.choosePhoto.call(p);assert.equal(p.data.avatar,'existing');assert.equal(p.data.busy,false);assert.equal(!!p.data.error,!errMsg.includes('cancel'));
+ }}finally{delete global.wx;}
+});

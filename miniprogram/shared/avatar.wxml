@@ -1,0 +1,9 @@
+<view class="photo-editor">
+  <canvas id="avatarCanvas" type="2d" class="avatar-canvas"/>
+  <button class="photo-pick" bindtap="choosePhoto" disabled="{{busy}}">
+    <image wx:if="{{avatar}}" class="photo" mode="aspectFill" src="data:image/jpeg;base64,{{avatar}}"/>
+    <image wx:else class="photo" src="/assets/archive/{{personEditor?'cloud':(speciesIndex==1?'cat':'dog')}}.svg"/>
+    <text>{{avatar?'更换照片':'选择照片'}}</text>
+  </button>
+  <button class="discard-photo" wx:if="{{avatar}}" bindtap="clearPhoto" disabled="{{busy}}">移除照片</button>
+</view>

@@ -1,0 +1,10 @@
+<view class="section small">性别</view>
+<view class="sex-options">
+  <button class="{{!sex?'picked':''}}" bindtap="setSex" data-value="">未填写</button>
+  <button class="{{sex==='male'?'picked':''}}" bindtap="setSex" data-value="male">公</button>
+  <button class="{{sex==='female'?'picked':''}}" bindtap="setSex" data-value="female">母</button>
+</view>
+<view class="section small">生日</view>
+<view class="date-line"><picker mode="date" value="{{birthday}}" data-field="birthday" bindchange="field"><view class="input">{{birthday||'选择生日'}}　›</view></picker><button wx:if="{{birthday}}" data-field="birthday" bindtap="clearDate">清空</button></view>
+<view class="section small">到家日期</view>
+<view class="date-line"><picker mode="date" value="{{arrived}}" data-field="arrived" bindchange="field"><view class="input">{{arrived||'选择到家日期'}}　›</view></picker><button wx:if="{{arrived}}" data-field="arrived" bindtap="clearDate">清空</button></view>

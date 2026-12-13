@@ -1,10 +1,11 @@
 <view wx:for="{{pets}}" wx:key="id" class="pet-file">
   <view class="file-top">
-    <image class="portrait" src="/assets/archive/{{item.species}}.svg" mode="aspectFit"/>
+    <image wx:if="{{item.avatar}}" class="portrait" mode="aspectFill" src="data:image/jpeg;base64,{{item.avatar}}"/>
+    <image wx:else class="portrait" src="/assets/archive/{{item.species}}.svg" mode="aspectFit"/>
     <view class="file-body">
-      <view class="file-name">{{item.name}}</view>
+      <view class="file-name">{{item.name}} <text class="sex-label">{{item.sex==='male'?'公':item.sex==='female'?'母':''}}</text></view>
       <view class="file-info">{{item.species === 'cat' ? '猫咪' : '狗狗'}} · {{item.breed || '品种未填写'}}</view>
-      <view class="file-info">生日 {{item.birthday || '未填写'}}</view>
+      <view class="file-info">{{item.age || '生日未填写'}}<text wx:if="{{item.days}}"> · {{item.days}}</text></view>
     </view>
     <button class="file-more" aria-label="管理{{item.name}}的档案" bindtap="managePet" data-id="{{item.id}}" disabled="{{busy}}">•••</button>
   </view>

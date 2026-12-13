@@ -1,6 +1,11 @@
-<view class="archive">
+<view wx:if="{{!editor && !personEditor}}" class="switcher">
+  <button class="{{!cloudMode?'active-mode':''}}" bindtap="switchLocal" disabled="{{busy}}">本机档案</button>
+  <button class="{{cloudMode?'active-mode':''}}" bindtap="switchCloud" disabled="{{busy}}">微信云档案</button>
+</view>
+<block wx:if="{{cloudMode}}"><include src="../account/index.wxml"/></block>
+<view wx:else class="archive">
   <view class="archive-title">我的毛孩子</view>
-  <button class="cloud-link" bindtap="account"><image src="/assets/archive/cloud.svg"/><view>微信登录与云档案<view class="sub">同一微信账号，跨设备查看</view></view><text class="arrow">›</text></button>
+  <view class="sub">本机保存 · 切换微信云档案可跨设备查看</view>
   <view class="file-bar"><view>本机档案 <text class="count">{{petCount}}</text></view><button disabled="{{!!petsError}}" class="add" bindtap="addPet">＋ 添加宠物</button></view>
   <view wx:if="{{petsError}}" class="panel">{{petsError}}。原数据未被覆盖，请勿清理缓存。</view>
   <block wx:else>
