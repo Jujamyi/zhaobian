@@ -16,25 +16,35 @@ exports.main=createService({
   async find(where,offset=0,limit=10){
     return (await collection.where(where).orderBy('createdAt','desc').orderBy('_id','desc').skip(offset).limit(limit).get()).data;
   },
-  async hideReported(report,post,change){
-    return db.runTransaction(async tx=>{
-      const items=tx.collection(name);
-      for(const match of [report,post]){
-        const {data}=await items.doc(match._id).get();
-        if(!data||!Object.keys(match).every(k=>data[k]===match[k]))return false;
-      }
-      for(const match of [report,post]){
-        await items.doc(match._id).update({data:{...change,history:db.command.push([change])}});
-      }
-      return true;
-    });
+  async markRead(where){
+    await collection.where(where).update({data:{read:true}});
   },
-  async patch(where,data){
+  async hideReported(report,post,change,messages){
+    return commit([report,post],change,true,messages);
+  },
+  async patch(where,data,messages){
+    if(messages)return commit([where],data,false,messages);
     return (await collection.where(where).update({data})).stats.updated===1;
   },
-  async review(where,change){
-    const result=await collection.where(where).update({data:{...change,history:cloud.database().command.push([change])}});
-    return result.stats.updated===1;
+  async review(where,change,messages){
+    return commit([where],change,true,messages);
   },
   async remove(where){return (await collection.where(where).remove()).stats.removed===1;}
 },()=>cloud.getWXContext(),admins);
+
+// Commit a decision and its notifications together, after rechecking the reviewed version.
+function commit(matches,change,history,messages=[]){
+  return db.runTransaction(async tx=>{
+    const items=tx.collection(name);
+    for(const match of matches){
+      const {data}=await items.doc(match._id).get();
+      if(!data||!Object.keys(match).every(k=>data[k]===match[k]))return false;
+    }
+    for(const match of matches){
+      const data=history?{...change,history:db.command.push([change])}:change;
+      await items.doc(match._id).update({data});
+    }
+    for(const {_id,...data} of messages)await items.doc(_id).set({data});
+    return true;
+  });
+}

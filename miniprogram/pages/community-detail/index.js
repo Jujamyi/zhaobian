@@ -4,7 +4,7 @@ const store=C.createStore({getItem:k=>wx.getStorageSync(k),setItem:(k,v)=>wx.set
 Page({
  data:{mode:'',post:null,thread:null,expanded:'',working:false,error:'',loading:true},
  onLoad({mode,id,writer}){
-   this.id=id;this.writer=writer;
+   this.id=id;this.writer=writer;this.messageId=mode==='message'?id:'';
    this.setData({mode});
  },
  onShow(){return this.reload();},
@@ -14,12 +14,14 @@ Page({
    const mode=this.data.mode;
    this.setData({loading:true,error:'',thread:null,working:false,post:null});
    try{
-     if(!['local','feed','mine','favorites','author'].includes(mode))throw Error('请从社区进入');
+     if(!['local','feed','mine','favorites','author','message'].includes(mode))throw Error('请从社区进入');
      const author=mode==='author'?await request('author',{id:this.writer}):null;
-     const posts=author?author.posts:mode==='local'?store.list():(await request(mode)).posts;
+     const message=this.messageId?await request('messagePost',{id:this.messageId}):null;
+     const posts=message?message.posts:author?author.posts:mode==='local'?store.list():(await request(mode)).posts;
      if(ticket!==this.ticket)return;
-     const post=posts.find(p=>p.id===this.id);
+     const post=message?posts[0]:posts.find(p=>p.id===this.id);
      if(!post)throw Error('列表已更新，请返回社区查看');
+     if(message)this.id=post.id;
      if(author)post.writer=author.profile;
      const art=post.art==='cat'||(!post.art&&post.category==='用品实测')?'cat':'dog';
      const label={pending:'待审核',approved:'已公开',rejected:'未通过',hidden:'已下架'}[post.status];

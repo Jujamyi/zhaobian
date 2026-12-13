@@ -16,7 +16,7 @@
     <view class="context">{{post.category}} · {{post.commercial==='yes'?'商业合作':'非商业合作'}}{{post.usageDays?' · 使用 '+post.usageDays+' 天':''}}</view>
     <view class="headline">{{post.title}}</view>
     <view class="body">{{post.text}}</view>
-    <view wx:if="{{mode==='mine' && post.reason}}" class="feedback">审核反馈 · {{post.reason}}</view>
+    <view wx:if="{{post.own && post.reason}}" class="feedback">审核反馈 · {{post.reason}}</view>
     <view wx:if="{{mode==='local'}}" class="dock">
       <text class="meta">{{post.own?'仅本机可见':'示例内容'}}</text>
       <button class="primary" bindtap="favorite">{{post.favorite?'★ 已收藏':'☆ 收藏经验'}}</button>

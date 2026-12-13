@@ -1,3 +1,4 @@
+const inbox=require('./inbox');
 const crypto=require('crypto');
 const profileKind='community.profile.v1',followKind='community.follow.v1';
 const hash=s=>crypto.createHash('sha256').update(s).digest('hex');
@@ -42,7 +43,7 @@ async function handle(repo,event,{owner,admin,reviewer,kind,expose}){
     const patch={status:event.decision,reason:approved?'':reason,reviewedAt:new Date().toISOString(),reviewer,
       version:token(),pendingName:'',pendingAvatar:''};
     if(approved)Object.assign(patch,{name:p.pendingName,avatar:p.pendingAvatar,visible:true});
-    return await repo.patch(match,patch)?{ok:true}:fail('资料已变化，请刷新');
+    return await repo.patch(match,patch,[inbox.reviewNotice(p,event.decision,patch.reason)])?{ok:true}:fail('资料已变化，请刷新');
   }
   if(action==='following'){
     const rows=await repo.find({kind:followKind,owner},0,30);
@@ -57,7 +58,7 @@ async function handle(repo,event,{owner,admin,reviewer,kind,expose}){
     if(action==='follow'){
       if(own||typeof event.enabled!=='boolean')return fail('无法关注该账号');
       if(event.enabled){
-        try{await repo.add({...relation,createdAt:new Date().toISOString()});}
+        try{await repo.add({...relation,...inbox.notice(profile.owner,'follow','新增关注','有用户关注了你的社区主页'),createdAt:new Date().toISOString()});}
         catch(e){if(!(await repo.find(relation)).length)throw e;}
       }else await repo.remove(relation);
       return {ok:true};

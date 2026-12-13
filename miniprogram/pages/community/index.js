@@ -2,8 +2,18 @@ const request=require('../../shared/community-client');
 const M=require('../../shared/model'),C=require('../../shared/community');
 const store=C.createStore({getItem:k=>wx.getStorageSync(k),setItem:(k,v)=>wx.setStorageSync(k,v)},M.posts);
 Page({
- data:{columns:[0,1],admin:false,mode:'local',busy:false,tabs:[{id:'local',title:'本机'},{id:'feed',title:'社区'},{id:'favorites',title:'云收藏'},{id:'mine',title:'我的投稿'}],shownPosts:[],category:'全部',query:'',categories:['全部',...C.categories],error:''},
+ data:{unread:0,columns:[0,1],admin:false,mode:'local',busy:false,tabs:[{id:'local',title:'本机'},{id:'feed',title:'社区'},{id:'favorites',title:'云收藏'},{id:'mine',title:'我的投稿'}],shownPosts:[],category:'全部',query:'',categories:['全部',...C.categories],error:''},
  onShow(){return this.reload();},
+ openInbox(){
+   this.cloudSeen=true;
+   wx.navigateTo({url:'/pages/community-inbox/index'});
+ },
+ async refreshBadge(ticket){
+   try{
+     const {unread}=await request('unread');
+     if(this.ticket===ticket)this.setData({unread});
+   }catch(error){if(this.ticket===ticket)this.setData({unread:0});}
+ },
  onHide(){this.ticket=null;},
  switchMode(e){
    this.setData({mode:e.currentTarget.dataset.mode,category:'全部',query:''});
@@ -12,6 +22,8 @@ Page({
  async reload(){
    const ticket=this.ticket={};
    const mode=this.data.mode;
+   if(mode!=='local')this.cloudSeen=true;
+   if(this.cloudSeen||wx.getStorageSync('zhaobian.preferCloud')===true)this.refreshBadge(ticket);
    this.posts=[];
    this.setData({admin:false,busy:mode!=='local',error:'',shownPosts:[]});
    if(mode==='local')return this.renderPosts();

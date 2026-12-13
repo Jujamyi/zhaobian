@@ -1,0 +1,29 @@
+<view class="page inbox">
+  <view class="row head">
+    <view><view class="kicker">COMMUNITY</view><view class="heading">{{unread?unread+' 条未读':'我的消息'}}</view></view>
+    <button disabled="{{busy||!unread}}" bindtap="readAll">全部已读</button>
+  </view>
+  <view wx:if="{{error}}" class="empty">{{error}}<button bindtap="retry">重新加载</button></view>
+  <view wx:elif="{{busy && !messages[0]}}" class="empty">正在获取消息…</view>
+  <view wx:elif="{{!messages[0]}}" class="empty">
+    <image src="/assets/archive/cat.svg"/>
+    <view class="subject">还没有消息</view>
+    <view>点赞、评论、关注和审核结果会显示在这里。</view>
+  </view>
+  <block wx:else>
+    <view wx:for="{{messages}}" wx:key="id" class="entry {{item.read?'seen':''}}" data-id="{{item.id}}" bindtap="read">
+      <view class="symbol {{item.type}}">{{item.label}}</view>
+      <view class="main">
+        <view class="row"><text class="time">{{item.time}}</text><view wx:if="{{!item.read}}" class="dot"></view></view>
+        <view class="subject">{{item.title}}</view>
+        <view class="body">{{item.body}}</view>
+        <view class="link" wx:if="{{item.target}}">{{item.target==='post'?'查看手记':'查看社区主页'}}　›</view>
+      </view>
+    </view>
+    <view class="row" wx:if="{{offset || more}}">
+      <button disabled="{{busy||!offset}}" bindtap="turn" data-step="-15">上一页</button>
+      <text>第 {{offset/15+1}} 页</text>
+      <button disabled="{{busy||!more}}" bindtap="turn" data-step="15">下一页</button>
+    </view>
+  </block>
+</view>

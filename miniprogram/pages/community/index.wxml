@@ -1,6 +1,7 @@
 <view class="feed">
   <view class="row mast">
     <view><view class="eyebrow">PAW JOURNAL</view><view class="heading">养宠手记</view></view>
+    <button class="inbox" bindtap="openInbox" aria-label="消息中心，{{unread}} 条未读">消息<text class="counter" wx:if="{{unread>0}}">{{unread>99?'99+':unread}}</text></button>
     <button class="publish" bindtap="publish">{{mode==='local'?'＋ 写手记':'＋ 投稿'}}</button>
   </view>
   <view class="modes">

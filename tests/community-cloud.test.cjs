@@ -10,16 +10,18 @@ function fixture(){
     async add(row){if(docs.has(row._id))throw Error('duplicate');docs.set(row._id,row);},
     async find(q,offset=0,limit=10){return Array.from(docs.values()).filter(row=>match(row,q)).slice(offset,offset+limit);},
     async count(q){return Array.from(docs.values()).filter(row=>match(row,q)).length;},
-    async hideReported(report,post,change){
+    async markRead(q){for(const row of docs.values())if(match(row,q))row.read=true;},
+    async hideReported(report,post,change,messages=[]){
       if(![post,report].every(q=>match(docs.get(q._id),q)))return false;
       for(const q of [post,report])Object.assign(docs.get(q._id),change);
+      for(const m of messages)await this.add(m);
       return true;
     },
-    async patch(q,change){return this.review(q,change);},
-    async review(q,change){
+    async patch(q,change,messages){return this.review(q,change,messages);},
+    async review(q,change,messages=[]){
       const row=docs.get(q._id);
       if(!match(row,q))return false;
-      Object.assign(row,change);return true;
+      Object.assign(row,change);for(const m of messages)await this.add(m);return true;
     },
     async remove(q){return match(docs.get(q._id),q)&&docs.delete(q._id);}
   };
@@ -376,4 +378,85 @@ test('closing and reopening a homepage does not reconnect past followers or byli
   assert.equal(home.fans,0);
   assert.equal(home.posts.length,0);
   assert.equal((await b({action:'feed'})).posts[0].writer,undefined);
+});
+
+test('inbox restricts reads and deep links to the recipient; likes retract and private actions never notify',async()=>{
+  const {a,b,id}=await published();
+  const initial=await a({action:'inbox'});
+  assert.equal(initial.unread,1);
+  assert.equal(initial.messages[0].title,'投稿已通过');
+  await a({action:'readAll'});
+  const like={action:'like',id,enabled:true};
+  await a(like);
+  await b({action:'favorite',id,enabled:true});
+  await b({action:'report',id,text:'私密原因'});
+  assert.equal((await a({action:'unread'})).unread,0);
+  await b(like);await b(like);
+  const result=await a({action:'inbox'});
+  assert.equal(result.unread,1);
+  const item=result.messages.find(m=>m.type==='like');
+  assert.ok(!JSON.stringify(result).includes('私密原因'));
+  assert.deepEqual(Object.keys(item).sort(),['body','createdAt','id','read','target','title','type']);
+  for(const action of ['readMessage','messagePost']){
+    assert.equal((await b({action,id:item.id,recipient:(await a({action:'mine'})).accountId})).ok,false);
+  }
+  assert.equal((await a({action:'messagePost',id:item.id})).posts[0].id,id);
+  assert.equal((await a({action:'readMessage',id:item.id})).unread,0);
+  await b({...like,enabled:false});
+  assert.equal((await a({action:'inbox'})).messages.length,1);
+});
+test('approved comments notify author and commenter separately; rejected comments stay private',async()=>{
+  const {a,b,moderator,id,docs}=await published();
+  await a({action:'readAll'});
+  for(const decision of ['rejected','approved']){
+    await b({action:'comment',id,requestId:'comment-'+decision,text:'留言'+decision});
+    assert.equal((await a({action:'unread'})).unread,0);
+    const [entry]=(await moderator({action:'queue',scope:'comment'})).posts;
+    const resolve={action:'resolve',scope:'comment',id:entry.id,decision,reason:'请修改'};
+    assert.ok((await moderator(resolve)).ok);
+    assert.equal((await moderator(resolve)).ok,false);
+  }
+  const author=await a({action:'inbox'});
+  assert.equal(author.unread,1);
+  assert.equal(author.messages.find(m=>m.type==='comment').body,'留言approved');
+  assert.ok(!JSON.stringify(author).includes('留言rejected'));
+  const replies=await b({action:'inbox'});
+  assert.equal(replies.unread,2);
+  assert.ok(replies.messages.some(m=>m.body.includes('请修改')));
+  const link={action:'messagePost',id:replies.messages[0].id};
+  assert.ok((await b(link)).ok);
+  await moderator({action:'moderate',id,decision:'hidden',reason:'下架测试',createdAt:docs.get(id).createdAt});
+  assert.equal((await b(link)).ok,false);
+  assert.equal((await b({action:'readAll'})).unread,0);
+  assert.equal((await a({action:'unread'})).unread,2);
+});
+test('profile review and anonymous follows appear once, without identifying followers',async()=>{
+  const {a,b,me}=await approvedProfile();
+  const follow={action:'follow',id:me.profile.id,enabled:true};
+  await b(follow);await b(follow);
+  const inbox=await a({action:'inbox'});
+  assert.equal(inbox.unread,2);
+  assert.ok(inbox.messages.every(m=>m.target==='profile'));
+  assert.ok(inbox.messages.some(m=>m.title==='公开资料已通过'));
+  await b({...follow,enabled:false});
+  assert.equal((await a({action:'unread'})).unread,1);
+  assert.equal((await b({action:'inbox'})).messages.length,0);
+});
+test('inbox pagination and mark-all cover more than one page',async()=>{
+  const {a,b,id,moderator}=await published();
+  for(let i=0;i<16;i++){
+    await b({action:'comment',id,requestId:'message-page-'+i,text:'消息'+i});
+    const [row]=(await moderator({action:'queue',scope:'comment'})).posts;
+    await moderator({action:'resolve',scope:'comment',id:row.id,decision:'approved'});
+  }
+  const first=await a({action:'inbox'});
+  assert.equal(first.messages.length,15);
+  assert.equal(first.more,true);
+  assert.equal(first.unread,17);
+  const next=await a({action:'inbox',offset:15});
+  assert.equal(next.messages.length,2);
+  assert.equal(next.more,false);
+  assert.equal((await a({action:'inbox',offset:-1})).ok,false);
+  assert.equal((await a({action:'readAll'})).unread,0);
+  assert.equal((await b({action:'unread'})).unread,16);
 });

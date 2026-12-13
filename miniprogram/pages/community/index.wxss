@@ -34,3 +34,6 @@
 .headline{white-space:pre-line}
 .quantity{position:absolute;bottom:16rpx;right:16rpx;background:#172920ad;color:white;font-size:22rpx;border-radius:22rpx;padding:6rpx 16rpx}
 .feed .profile-link{background:#265345;color:#fff;border-radius:24rpx;margin-bottom:20rpx;font-size:26rpx}
+
+.feed .inbox{position:relative;overflow:visible;margin-left:auto;margin-right:20rpx;padding:0 24rpx;background:#e8ede3;border-radius:40rpx}
+.counter{position:absolute;right:-8rpx;top:-8rpx;padding:0 9rpx;min-width:18rpx;line-height:36rpx;border:3rpx solid #f8f7f2;border-radius:24rpx;color:white;background:#bb523d;font-size:22rpx}

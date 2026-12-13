@@ -1,3 +1,4 @@
+const inbox=require('./inbox');
 const crypto=require('crypto');
 const hash=s=>crypto.createHash('sha256').update(s).digest('hex');
 const types={like:'community.like.v1',favorite:'community.favorite.v1',comment:'community.comment.v1',report:'community.report.v1'};
@@ -41,12 +42,20 @@ async function interact(repo,event,context){
     if(!row)return fail('已处理，请刷新');
     const reviewedAt=new Date().toISOString();
     const change={reviewer,reviewedAt,reason,status:decision};
-    if(decision==='approved'&&!await parent(row))return fail('原帖已不可见');
+    const source=await parent(row);
+    if((decision==='approved'||decision==='hidden')&&!source)return fail('原帖已不可见');
     if(decision==='hidden'){
-      const updated=await repo.hideReported({...query,_id:id},{kind,_id:row.postId,createdAt:row.postDate,status:'approved'},change);
+      const updated=await repo.hideReported({...query,_id:id},{kind,_id:row.postId,createdAt:row.postDate,status:'approved'},change,[inbox.reviewNotice(source,decision,reason,source)]);
       return updated?{ok:true}:fail('举报或原帖已变动，请刷新');
     }
-    return await repo.review({...query,_id:id},change)?{ok:true}:fail('已处理，请刷新');
+    const messages=[];
+    if(scope==='comment'){
+      messages.push(inbox.reviewNotice(row,decision,decision==='approved'?'':reason,source));
+      if(decision==='approved'&&source.owner!==row.owner){
+        messages.push(inbox.message(source.owner,'comment','有人评论了《'+source.title+'》',row.text,source));
+      }
+    }
+    return await repo.review({...query,_id:id},change,messages)?{ok:true}:fail('已处理，请刷新');
   }
   if(!postId(id))return fail('无效投稿');
   const [post]=await repo.find({kind,_id:id,status:'approved'});
@@ -71,6 +80,9 @@ async function interact(repo,event,context){
   const match={kind:types[action],owner,_id:key(action,action==='comment'?event.requestId:'')};
   if(mark&&!event.enabled){await repo.remove(match);return {ok:true};}
   const doc={...match,...ref,createdAt:new Date().toISOString(),...(mark?{}:{text,status:'pending'})};
+  if(action==='like'&&post.owner!==owner){
+    Object.assign(doc,inbox.notice(post.owner,'like','收到点赞','有人赞了《'+post.title+'》',post));
+  }
   try{await repo.add(doc);}catch(error){
     const [existing]=await repo.find(match);
     if(!existing)throw error;

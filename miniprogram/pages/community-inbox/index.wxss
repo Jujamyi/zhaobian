@@ -1,0 +1,21 @@
+.inbox{padding:30rpx 30rpx calc(60rpx + env(safe-area-inset-bottom))}
+.head{margin-bottom:32rpx}
+.heading{font-size:46rpx;font-weight:650;margin-top:10rpx}
+.inbox button{margin:0;padding:0 26rpx;line-height:80rpx;font-size:26rpx;border-radius:50rpx;background:#e5ede3;color:#305645}
+.inbox button[disabled]{opacity:.55}
+.inbox button::after{border:none}
+.entry{background:white;display:flex;gap:22rpx;margin-bottom:20rpx;padding:28rpx;border-radius:30rpx;box-shadow:0 5rpx 16rpx #26453209}
+.symbol{height:76rpx;width:76rpx;border-radius:50%;text-align:center;line-height:76rpx;color:#376451;background:#deeee2;font-weight:600}
+.like{background:#fbe4dd;color:#a84f39}
+.follow{background:#f7ebd3;color:#8f6036}
+.review{background:#e4e9f2;color:#506881}
+.main{flex:1;min-width:0;word-break:break-all}
+.time{color:#748478;font-size:23rpx}
+.dot{width:16rpx;height:16rpx;border-radius:50%;background:#c35a42}
+.subject{font-size:31rpx;line-height:1.5;font-weight:600;margin:10rpx 0;color:#254339}
+.body,.empty{white-space:pre-wrap;font-size:27rpx;color:#53685b;line-height:1.7}
+.link{margin-top:20rpx;font-size:25rpx;color:#34644c}
+.seen{background:#ffffffa6;box-shadow:none}
+.seen .subject{font-weight:400}
+.empty{text-align:center;padding:100rpx 14rpx}
+.empty image{height:142rpx;width:142rpx;margin:0 auto 18rpx}

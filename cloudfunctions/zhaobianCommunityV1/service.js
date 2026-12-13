@@ -1,3 +1,4 @@
+const inbox=require('./inbox');
 const profiles=require('./profiles');
 const interact=require('./interactions');
 const crypto=require('crypto');
@@ -21,6 +22,9 @@ function createService(repo,identity,admins=[]){
     const admin=admins.includes(reviewer);
     const mine=event.action==='mine';
     try{
+      if(['unread','inbox','readMessage','readAll','messagePost'].includes(event.action)){
+        return await inbox.handle(repo,event,{owner,kind,expose,profiles});
+      }
       if(['myProfile','saveProfile','hideProfile','author','follow','following','profileQueue','profileReview'].includes(event.action)){
         return await profiles.handle(repo,event,{owner,reviewer,admin,kind,expose});
       }
@@ -43,15 +47,16 @@ function createService(repo,identity,admins=[]){
         if(typeof id!=='string'||!/^post-[a-f0-9]{64}$/.test(id)||typeof createdAt!=='string'||!Number.isFinite(Date.parse(createdAt))||
           !['approved','rejected','hidden'].includes(decision))return {ok:false,message:'审核参数无效'};
         if(decision!=='approved'&&(!reason||Array.from(reason).length>120))return {ok:false,message:'请填写 1 至 120 字原因'};
+        const status=decision==='hidden'?'approved':'pending';
+        const [post]=await repo.find({kind,_id:id,createdAt,status});
+        if(!post)return {ok:false,message:'投稿已变动，请刷新后重新核对'};
         if(decision==='approved'){
-          const [post]=await repo.find({kind,_id:id,createdAt,status:'pending'});
           if(post&&post.extraPhotos&&post.extraPhotos.length&&event.photoCount!==post.extraPhotos.length+1)
             return {ok:false,message:'请更新小程序并核对全部照片'};
         }
-        const status=decision==='hidden'?'approved':'pending';
         const reviewedAt=new Date().toISOString();
         const change={status:decision,reason:decision==='approved'?'':reason,reviewedAt,reviewer};
-        const updated=await repo.review({kind,_id:id,status,createdAt},change);
+        const updated=await repo.review({kind,_id:id,status,createdAt},change,[inbox.reviewNotice(post,decision,change.reason,post)]);
         return updated?{ok:true}:{ok:false,message:'投稿已变动，请刷新后重新核对'};
       }
       if(event.action==='submit'){
