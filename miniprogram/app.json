@@ -12,7 +12,8 @@
     "pages/memorial/index",
     "pages/backup/index",
     "pages/account/index",
-    "pages/cloud-growth/index"
+    "pages/cloud-growth/index",
+    "pages/cloud-memorial/index"
   ],
   "window": {
     "navigationBarTitleText": "爪边",

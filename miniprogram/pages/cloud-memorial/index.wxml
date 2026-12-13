@@ -1,0 +1,29 @@
+<import src="../../shared/memorial-scene.wxml" />
+<view class="page">
+  <view class="memorial-private">私密 · 微信云端保存</view>
+  <view wx:if="{{error}}" class="card copy" role="alert">{{error}}</view>
+  <button disabled="{{busy}}" loading="{{busy}}" bindtap="refresh">刷新云端（保留未保存输入）</button><view wx:if="{{notice}}" class="card copy">{{notice}}</view><block wx:if="{{!loadError}}">
+    <view wx:if="{{mode === 'edit'}}" class="memorial-book">
+      <view class="memorial-eyebrow">A PAGE JUST FOR YOU</view><view class="memorial-edit-heading">给{{petName}}的回忆</view><view class="muted">创建页面不会改变宠物状态。</view>
+      <view class="memorial-form-label">纪念页标题（必填，最多40个字）</view><input class="memorial-input" data-field="title" value="{{title}}" maxlength="80" bindinput="field" />
+      <view class="memorial-form-label">纪念文字（选填，最多2000个字）</view><textarea class="memorial-input memorial-textarea" data-field="message" value="{{message}}" maxlength="4000" bindinput="field" />
+      <view class="memorial-form-label">选择云端成长记录（选填，最多20条）</view><view class="muted">保存时复制当前版本。之后编辑成长记录不会改动已保存回忆；删除原记录会同时移除该回忆。</view>
+      <checkbox-group bindchange="select"><label wx:for="{{choices}}" wx:key="id" class="memorial-choice"><checkbox value="{{item.id}}" checked="{{item.checked}}" color="#263e36" />{{item.label}}<view class="memorial-choice-text">{{item.note}}</view></label></checkbox-group>
+      <view wx:if="{{!choices.length}}" class="muted">暂无成长记录，可以先保存文字纪念页。</view>
+      <button class="memorial-secondary" bindtap="preview">预览（不保存）</button><button class="memorial-primary" loading="{{busy}}" disabled="{{busy}}" bindtap="save">保存私密纪念页</button>
+      <view class="muted">离开编辑会放弃未保存内容。保存后可在同一微信账号重新读取。</view>
+    </view>
+    <view wx:else class="memorial-book">
+      <view wx:if="{{mode === 'preview'}}" class="memorial-preview-label">未保存的预览</view>
+      <template is="memorial-scene" data="{{coverTitle:record.title,coverNote:'每一份陪伴，都有属于它的光。'}}" />
+      <view class="memorial-dedication">给 {{record.petName}} 的一封信</view><view class="memorial-letter"><view class="memorial-letter-text">{{record.message || '把想说的话，慢慢写下来。'}}</view><view class="memorial-letter-sign">陪伴过的日子，都会记得。</view></view>
+      <view class="memorial-section-head"><text>共同的成长足迹</text><text class="memorial-count">{{record.memories.length}} 条回忆</text></view>
+      <view wx:if="{{!record.memories.length}}" class="memorial-empty">回忆可以慢慢整理。<view>随时编辑纪念页，选入共同的成长足迹。</view></view>
+      <view wx:else class="memorial-timeline"><view wx:for="{{record.memories}}" wx:key="sourceEventId" class="memorial-memory"><view class="memorial-memory-date">{{item.date}} · {{item.type === 'weight' ? '体重记录' : '日常片刻'}}</view><view wx:if="{{item.type === 'weight'}}" class="memorial-weight">{{item.weight}} kg</view><view class="memorial-memory-text">{{item.note}}</view></view></view>
+      <view class="memorial-footnote">把平凡的小事，留在这一页。</view>
+      <view class="memorial-actions"><block wx:if="{{mode === 'preview'}}"><button class="memorial-secondary" bindtap="back">返回继续编辑</button><button class="memorial-primary" loading="{{busy}}" disabled="{{busy}}" bindtap="save">保存私密纪念页</button></block>
+      <block wx:else><button class="memorial-primary" bindtap="edit">编辑纪念页</button><button class="memorial-delete" bindtap="remove">删除纪念页</button></block></view>
+      <view class="memorial-footnote">仅当前微信账号可访问，不提供公开分享。<view>成长记录与纪念页可分别管理。</view></view>
+    </view>
+  </block>
+</view>

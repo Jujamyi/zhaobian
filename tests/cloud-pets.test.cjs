@@ -7,7 +7,7 @@ const {createClient}=require('../miniprogram/shared/cloud-pets');
 const pet={name:'豆豆',species:'dog',breed:'',birthday:''};
 function fixture(enabled=true){
   const docs=new Map();let context={OPENID:'person-a',APPID:'app-a'},calls=0;
-  const repo={async get(id){calls++;return docs.has(id)?structuredClone(docs.get(id)):null;},async commit(id,rev,pets,time,events){const old=docs.get(id);if((old?old.revision:0)!==rev)return false;docs.set(id,{ownerId:id,schemaVersion:1,revision:rev+1,pets:structuredClone(pets),events:structuredClone(events),updatedAt:time});return true;}};
+  const repo={async get(id){calls++;return docs.has(id)?structuredClone(docs.get(id)):null;},async commit(id,rev,pets,time,events,memorials){const old=docs.get(id);if((old?old.revision:0)!==rev)return false;docs.set(id,{ownerId:id,schemaVersion:1,revision:rev+1,pets:structuredClone(pets),events:structuredClone(events),memorials:structuredClone(memorials),updatedAt:time});return true;}};
   const handler=createHandler(repo,{getIdentity:()=>context,storageEnabled:enabled});
   return {handler,docs,repo,setContext:v=>context=v,get calls(){return calls;}};
 }
@@ -115,4 +115,28 @@ test('confirmed migration uploads basic data once; local store stays unchanged',
 test('client rejects invalid list payload instead of presenting empty data',async()=>{
   let result={ok:true,userId:'a'.repeat(64),storageEnabled:true};const c=createClient({cloud:{init(){},callFunction:async()=>({result})}});await c.login();
   for(const fields of [{pets:[],revision:-1},{pets:[{...pet,id:'same'},{...pet,id:'same'}],revision:1},{pets:[{...pet,id:'x',birthday:'2030-02-30'}],revision:1}]){result={ok:true,userId:'a'.repeat(64),...fields};await assert.rejects(c.list(),/格式异常/);}
+});
+
+test('memorial saves server snapshots, isolates selection and preserves data across legacy operations',async()=>{
+ const f=fixture(),s=await session(f);let r=await s.call('import',{items:[{...pet,id:'a'},{...pet,id:'b'}],expectedRevision:0});const [a,b]=r.pets;const call=async(action,data)=>{r=await s.call(action,{...data,expectedRevision:r.revision});assert.equal(r.ok,true,r.message);return r;};
+ await call('saveEvent',{petId:a.id,input:{type:'daily',date:'2026-01-01',note:'原始回忆'},requestId:'mem-event01'});const eid=r.events[0].id;
+ const input={title:'纪念',message:'一直记得',eventIds:[eid]};assert.equal((await s.call('saveMemorial',{petId:b.id,input,expectedRevision:r.revision})).code,'INVALID');
+ await call('saveMemorial',{petId:a.id,input});assert.equal(r.memorials[0].memories[0].note,'原始回忆');assert.equal(r.memorials[0].visibility,'private');
+ await call('saveEvent',{petId:a.id,id:eid,input:{type:'daily',date:'2026-01-01',note:'后来修改'}});assert.equal(r.memorials[0].memories[0].note,'原始回忆');
+ await call('save',{id:a.id,input:{...pet,name:'改名'}});assert.equal(r.memorials.length,1);
+ assert.equal((await s.call('saveMemorial',{petId:a.id,input,expectedRevision:1})).code,'CONFLICT');
+ await call('saveMemorial',{petId:a.id,input:{...input,title:'新标题'}});assert.equal(r.memorials.length,1);
+ await call('removeEvent',{petId:a.id,id:eid});assert.equal(r.memorials[0].memories.length,0);
+ await call('removeMemorial',{petId:a.id});assert.equal(r.memorials.length,0);assert.equal(r.pets.length,2);
+ await call('saveMemorial',{petId:a.id,input:{...input,eventIds:[]}});await call('remove',{id:a.id});assert.equal(r.memorials.length,0);
+});
+test('memorial rejects foreign identity, duplicate selections and invalid text atomically',async()=>{
+ const f=fixture(),s=await session(f);const r=await s.call('save',{input:pet,requestId:'mem-pet01',expectedRevision:0}),petId=r.pets[0].id;
+ for(const input of [{title:'',message:'',eventIds:[]},{title:'纪念',message:'',eventIds:['x','x']},{title:'纪念',message:'',eventIds:['missing']},{title:'纪念',message:'字'.repeat(2001),eventIds:[]}])assert.equal((await s.call('saveMemorial',{petId,input,expectedRevision:1})).code,'INVALID');
+ assert.deepEqual((await s.call('list')).memorials,[]);f.setContext({APPID:'app-a',OPENID:'foreign'});const other=await session(f);assert.equal((await other.call('removeMemorial',{petId,expectedRevision:0})).code,'NOT_FOUND');
+});
+test('memorial page keeps unsaved text after failure and refresh',async()=>{
+ let definition;const client={login:async()=>({storageEnabled:true}),list:async()=>({revision:8,pets:[{...pet,id:'p'}],events:[],memorials:[]}),saveMemorial:async()=>{throw new Error('冲突');}};
+ vm.runInNewContext(fs.readFileSync('miniprogram/pages/cloud-memorial/index.js','utf8'),{wx:{},Page:p=>definition=p,require:p=>p.includes('cloud-pets')?{createClient:()=>client}:require('../miniprogram/shared/pets'),Date,Math,JSON,Error});
+ const p={...definition,data:structuredClone(definition.data),setData(x){Object.assign(this.data,x);}};p.onLoad({petId:'p'});await new Promise(r=>setImmediate(r));p.data.title='保留标题';p.data.message='保留文字';await p.save();assert.equal(p.data.message,'保留文字');assert.equal(p.data.mode,'edit');await p.refresh();assert.equal(p.data.title,'保留标题');assert.match(p.data.notice,/暂无纪念页/);p.preview();assert.equal(p.data.mode,'preview');
 });
