@@ -1,0 +1,15 @@
+<view wx:for="{{pets}}" wx:key="id" class="pet-file">
+  <view class="file-top">
+    <image class="portrait" src="/assets/archive/{{item.species}}.svg" mode="aspectFit"/>
+    <view class="file-body">
+      <view class="file-name">{{item.name}}</view>
+      <view class="file-info">{{item.species === 'cat' ? '猫咪' : '狗狗'}} · {{item.breed || '品种未填写'}}</view>
+      <view class="file-info">生日 {{item.birthday || '未填写'}}</view>
+    </view>
+    <button class="file-more" aria-label="管理{{item.name}}的档案" bindtap="managePet" data-id="{{item.id}}" disabled="{{busy}}">•••</button>
+  </view>
+  <view class="file-actions">
+    <button disabled="{{busy}}" data-id="{{item.id}}" bindtap="growth"><image src="/assets/archive/book.svg"/>成长记录</button>
+    <button class="memory-link" disabled="{{busy}}" data-id="{{item.id}}" bindtap="memorial"><image src="/assets/archive/heart.svg"/>纪念页</button>
+  </view>
+</view>

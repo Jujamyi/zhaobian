@@ -1,11 +1,12 @@
 const client=require('../../shared/cloud-pets').createClient(wx);
 const local=require('../../shared/pets').createStore({getItem:k=>wx.getStorageSync(k),setItem:(k,v)=>wx.setStorageSync(k,v)});
 Page({
+  managePet(e){require('../../shared/archive-menu')(this,e,true,wx);},
   cloudPlanet(){wx.navigateTo({url:'/pages/cloud-planet/index'});},
   data:{loggedIn:false,storageEnabled:false,loaded:false,busy:false,error:'',notice:'',pets:[],revision:0,editor:false,name:'',breed:'',birthday:'',speciesIndex:0,speciesLabels:['狗狗','猫咪'],migration:null},
   onLoad(){this.alive=true;},onUnload(){this.alive=false;},
   async login(){if(this.data.busy)return;this.setData({busy:true,loaded:false,error:'',notice:''});try{const result=await client.login();if(!this.alive)return;this.setData({loggedIn:true,storageEnabled:result.storageEnabled});if(result.storageEnabled){const state=await client.list();if(this.alive)this.apply(state);}else this.setData({notice:'微信身份已验证，云端档案配置完成后即可使用。'});}catch(error){if(this.alive)this.setData({error:error.message});}finally{if(this.alive)this.setData({busy:false});}},
-  apply(state){this.setData({pets:state.pets,revision:state.revision,loaded:true,error:''});},
+  apply(state){this.setData({pets:state.pets,petCount:state.pets.length,revision:state.revision,loaded:true,error:''});},
   async refresh(){if(this.data.busy)return;this.setData({busy:true,error:''});try{const state=await client.list();if(this.alive){this.apply(state);if(this.data.editor){const latest=state.pets.find(p=>p.id===this.editId);this.editRevision=state.revision;this.editMissing=!!this.editId&&!latest;this.setData({notice:latest?'最新云端资料：'+latest.name+' / '+latest.species+' / '+(latest.breed||'未填品种')+' / '+(latest.birthday||'未填生日')+'。当前输入已保留，核对后可再次保存。':this.editMissing?'这份档案已被删除，当前输入保留；请取消编辑后新建。':'已刷新，当前输入已保留。'});}this.setData({migration:null});this.migration=null;}}catch(error){if(this.alive)this.setData({error:error.message});}finally{if(this.alive)this.setData({busy:false});}},
   edit(e){if(this.data.busy)return;const id=e.currentTarget.dataset.id,pet=id?this.data.pets.find(p=>p.id===id):null;if(id&&!pet)return;this.editMissing=false;this.editId=id||null;this.requestId='save-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);this.editRevision=this.data.revision;this.setData({editor:true,name:pet?pet.name:'',breed:pet?pet.breed:'',birthday:pet?pet.birthday:'',speciesIndex:pet&&pet.species==='cat'?1:0,error:'',notice:''});},
   field(e){this.setData({[e.currentTarget.dataset.field]:e.detail.value});},

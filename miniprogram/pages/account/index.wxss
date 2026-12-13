@@ -1,1 +1,1 @@
-/* pages/account/index.wxss */
+@import "../../shared/archive.wxss";
