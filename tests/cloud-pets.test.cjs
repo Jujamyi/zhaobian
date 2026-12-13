@@ -7,7 +7,7 @@ const {createClient}=require('../miniprogram/shared/cloud-pets');
 const pet={name:'豆豆',species:'dog',breed:'',birthday:''};
 function fixture(enabled=true){
   const docs=new Map();let context={OPENID:'person-a',APPID:'app-a'},calls=0;
-  const repo={async get(id){calls++;return docs.has(id)?structuredClone(docs.get(id)):null;},async commit(id,rev,pets,time,events,memorials){const old=docs.get(id);if((old?old.revision:0)!==rev)return false;docs.set(id,{ownerId:id,schemaVersion:1,revision:rev+1,pets:structuredClone(pets),events:structuredClone(events),memorials:structuredClone(memorials),updatedAt:time});return true;}};
+  const repo={async get(id){calls++;return docs.has(id)?structuredClone(docs.get(id)):null;},async commit(id,rev,pets,time,events,memorials,planetStyle){const old=docs.get(id);if((old?old.revision:0)!==rev)return false;docs.set(id,{ownerId:id,schemaVersion:1,revision:rev+1,pets:structuredClone(pets),events:structuredClone(events),memorials:structuredClone(memorials),planetStyle:structuredClone(planetStyle),updatedAt:time});return true;}};
   const handler=createHandler(repo,{getIdentity:()=>context,storageEnabled:enabled});
   return {handler,docs,repo,setContext:v=>context=v,get calls(){return calls;}};
 }
@@ -140,3 +140,19 @@ test('memorial page keeps unsaved text after failure and refresh',async()=>{
  vm.runInNewContext(fs.readFileSync('miniprogram/pages/cloud-memorial/index.js','utf8'),{wx:{},Page:p=>definition=p,require:p=>p.includes('cloud-pets')?{createClient:()=>client}:require('../miniprogram/shared/pets'),Date,Math,JSON,Error});
  const p={...definition,data:structuredClone(definition.data),setData(x){Object.assign(this.data,x);}};p.onLoad({petId:'p'});await new Promise(r=>setImmediate(r));p.data.title='保留标题';p.data.message='保留文字';await p.save();assert.equal(p.data.message,'保留文字');assert.equal(p.data.mode,'edit');await p.refresh();assert.equal(p.data.title,'保留标题');assert.match(p.data.notice,/暂无纪念页/);p.preview();assert.equal(p.data.mode,'preview');
 });
+
+test('cloud planet defaults, validates, conflicts and survives profile writes',async()=>{
+ const f=fixture(),s=await session(f);let r=await s.call('list');assert.deepEqual(r.planetStyle,{version:1,theme:'forest',decoration:'none'});
+ r=await s.call('savePlanetStyle',{input:{theme:'night',decoration:'moon'},expectedRevision:0});assert.equal(r.ok,true);assert.equal(r.planetStyle.theme,'night');
+ assert.equal((await s.call('savePlanetStyle',{input:{theme:'dusk',decoration:'clouds'},expectedRevision:0})).code,'CONFLICT');
+ assert.equal((await s.call('savePlanetStyle',{input:{theme:'bad',decoration:'moon'},expectedRevision:1})).code,'INVALID');
+ r=await s.call('save',{input:pet,requestId:'planet-test1',expectedRevision:1});assert.equal(r.planetStyle.decoration,'moon');
+ f.setContext({APPID:'app-a',OPENID:'other'});const b=await session(f);assert.equal((await b.call('list')).planetStyle.theme,'forest');
+});
+test('cloud planet page keeps appearance on failure and maps memorial to cloud pet',async()=>{
+ let definition,url;const client={savePlanetStyle:async()=>{throw new Error('版本冲突');}};
+ vm.runInNewContext(fs.readFileSync('miniprogram/pages/cloud-planet/index.js','utf8'),{wx:{navigateTo:x=>url=x.url},Page:x=>definition=x,require:p=>p.includes('cloud-pets')?{createClient:()=>client}:require('../demo/planet'),Math,Number,encodeURIComponent,setTimeout,clearTimeout});
+ const p={...definition,data:structuredClone(definition.data),setData(x){Object.assign(this.data,x);},alive:true};p.apply({revision:1,pets:[],memorials:[{id:'mem1',petId:'pet1',petName:'豆豆',memories:[],createdAt:'2026-01-01'}],planetStyle:{version:1,theme:'dusk',decoration:'clouds'}});
+ await p.chooseStyle({currentTarget:{dataset:{field:'theme',value:'night'}}});assert.equal(p.data.appearance.theme,'dusk');assert.match(p.data.styleError,/版本冲突/);p.view({currentTarget:{dataset:{id:'mem1'}}});assert.equal(url,'/pages/cloud-memorial/index?petId=pet1');
+});
+test('server and client planet domains match',()=>assert.equal(fs.readFileSync('cloudfunctions/zhaobianPetsV1/planet.js','utf8').replace(/\r\n/g,'\n'),fs.readFileSync('demo/planet.js','utf8').replace(/\r\n/g,'\n')));

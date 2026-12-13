@@ -2,6 +2,7 @@ const store=require('../../shared/pets').createStore({getItem:k=>wx.getStorageSy
 const planet=require('../../shared/planet');
 const styleStore=planet.createStyleStore({getItem:k=>wx.getStorageSync(k),setItem:(k,v)=>wx.setStorageSync(k,v)});
 Page({
+  cloudPlanet(){wx.navigateTo({url:'/pages/cloud-planet/index'});},
   data:{pets:[],memorials:[],sky:{page:0,pageCount:1,total:0,nodes:[]},error:'',loadError:false,motion:true,sceneVisible:true,openingId:'',camera:{scale:1,x:0,y:0},zoomLabel:100,appearance:planet.defaultStyle(),themes:planet.themes,decorations:planet.decorations,styleError:''},
   readStyle(){try{this.setData({appearance:styleStore.read(),styleError:''});}catch(error){this.setData({styleError:error.message});}},
   chooseStyle(e){this.cancelEntry();this.viewport().cancel();const field=e.currentTarget.dataset.field;if(!['theme','decoration'].includes(field))return;try{const appearance=styleStore.save({[field]:e.currentTarget.dataset.value});this.setData({appearance,styleError:''});}catch(error){this.setData({styleError:error.message});}},

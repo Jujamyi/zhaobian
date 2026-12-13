@@ -1,6 +1,7 @@
 const client=require('../../shared/cloud-pets').createClient(wx);
 const local=require('../../shared/pets').createStore({getItem:k=>wx.getStorageSync(k),setItem:(k,v)=>wx.setStorageSync(k,v)});
 Page({
+  cloudPlanet(){wx.navigateTo({url:'/pages/cloud-planet/index'});},
   data:{loggedIn:false,storageEnabled:false,loaded:false,busy:false,error:'',notice:'',pets:[],revision:0,editor:false,name:'',breed:'',birthday:'',speciesIndex:0,speciesLabels:['狗狗','猫咪'],migration:null},
   onLoad(){this.alive=true;},onUnload(){this.alive=false;},
   async login(){if(this.data.busy)return;this.setData({busy:true,loaded:false,error:'',notice:''});try{const result=await client.login();if(!this.alive)return;this.setData({loggedIn:true,storageEnabled:result.storageEnabled});if(result.storageEnabled){const state=await client.list();if(this.alive)this.apply(state);}else this.setData({notice:'微信身份已验证，云端档案配置完成后即可使用。'});}catch(error){if(this.alive)this.setData({error:error.message});}finally{if(this.alive)this.setData({busy:false});}},

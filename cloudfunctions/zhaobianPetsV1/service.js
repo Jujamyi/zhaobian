@@ -1,5 +1,6 @@
 const crypto=require('crypto');
 const Pets=require('./pets');
+const Planet=require('./planet');
 const hash=value=>crypto.createHash('sha256').update(value).digest('hex');
 function problem(code,message){const e=new Error(message);e.businessCode=code;throw e;}
 function fields(input){if(!input||typeof input.name!=='string'||typeof input.species!=='string'||(input.breed!==undefined&&typeof input.breed!=='string')||(input.birthday!==undefined&&typeof input.birthday!=='string'))problem('INVALID','请检查宠物资料格式');try{return Pets.validate(input);}catch(error){problem('INVALID',error.message);}}
@@ -12,7 +13,7 @@ function createHandler(repo,{getIdentity,storageEnabled=false,now=()=>new Date()
     if(event.action==='identity')return {ok:true,userId,storageEnabled};
     if(event.expectedUserId!==userId)problem('AUTH','微信身份已变化，请重新登录');
     if(!storageEnabled)problem('SETUP','云端档案尚未配置完成，请稍后重试');
-    if(!['list','save','remove','import','saveEvent','removeEvent','saveMemorial','removeMemorial'].includes(event.action))problem('INVALID','不支持的操作');
+    if(!['list','save','remove','import','saveEvent','removeEvent','saveMemorial','removeMemorial','savePlanetStyle'].includes(event.action))problem('INVALID','不支持的操作');
     const current=await repo.get(userId);
     if(current&&(current.ownerId!==userId||current.schemaVersion!==1||!Number.isSafeInteger(current.revision)||current.revision<1||!Array.isArray(current.pets)||current.pets.length>100))problem('DATA','云端档案格式异常，请联系支持');
     const pets=current?current.pets.map(p=>{if(!p||!validId(p.id))problem('DATA','云端档案格式异常');return {...fields(p),id:p.id};}):[];
@@ -24,8 +25,9 @@ function createHandler(repo,{getIdentity,storageEnabled=false,now=()=>new Date()
     let memorials=current&&current.memorials!==undefined?current.memorials:[];
     if(!Array.isArray(memorials)||memorials.length>100)problem('DATA','云端纪念页格式异常');
     const seen=new Set();for(const m of memorials){if(!m||!validId(m.id)||seen.has(m.petId)||!pets.some(p=>p.id===m.petId)||m.visibility!=='private'||!Array.isArray(m.memories)||m.memories.length>20||typeof m.petName!=='string'||!Number.isFinite(Date.parse(m.createdAt))||!Number.isFinite(Date.parse(m.updatedAt)))problem('DATA','云端纪念页格式异常');seen.add(m.petId);try{Pets.validateMemorial(m);}catch(e){problem('DATA','纪念文字格式异常');}const ids=new Set();for(const memory of m.memories){if(!memory||ids.has(memory.sourceEventId)||!events.some(e=>e.id===memory.sourceEventId&&e.petId===m.petId))problem('DATA','云端回忆关联异常');ids.add(memory.sourceEventId);eventFields(memory);}}
+    let planetStyle;try{if(current&&current.planetStyle!==undefined&&current.planetStyle.version!==1)throw new Error();planetStyle=current&&current.planetStyle!==undefined?Planet.validateStyle(current.planetStyle):Planet.defaultStyle();}catch(error){problem('DATA','云端星球外观格式异常');}
     const revision=current?current.revision:0;
-    if(event.action==='list')return {ok:true,userId,revision,pets,events,memorials};
+    if(event.action==='list')return {ok:true,userId,revision,pets,events,memorials,planetStyle};
     if(!Number.isSafeInteger(event.expectedRevision)||event.expectedRevision!==revision)problem('CONFLICT','云端资料已变化，请刷新后重试；你的输入已保留');
     let next=pets.slice(),added=0,skipped=0;
     if(event.action==='save'){
@@ -52,12 +54,13 @@ function createHandler(repo,{getIdentity,storageEnabled=false,now=()=>new Date()
       if(event.action==='removeMemorial'){if(!old)problem('NOT_FOUND','纪念页已不存在');memorials=memorials.filter(m=>m.petId!==event.petId);}
       else{const input=event.input;if(!input||typeof input.title!=='string'||typeof input.message!=='string'||!Array.isArray(input.eventIds)||input.eventIds.length>20||new Set(input.eventIds).size!==input.eventIds.length)problem('INVALID','请选择最多20条不重复的成长记录');let fields;try{fields=Pets.validateMemorial(input);}catch(e){problem('INVALID',e.message);}const memories=input.eventIds.map(id=>{const e=events.find(e=>e.id===id&&e.petId===event.petId);if(!e)problem('INVALID','所选成长记录已不存在或不属于这只宠物');return {sourceEventId:e.id,...eventFields(e)};});const time=now();const record={...fields,id:old?old.id:'memorial-'+hash(userId+':'+event.petId).slice(0,40),petId:event.petId,petName:pet.name,visibility:'private',memories,createdAt:old?old.createdAt:time,updatedAt:time};memorials=[...memorials.filter(m=>m.petId!==event.petId),record];}
     }
+    if(event.action==='savePlanetStyle'){try{planetStyle=Planet.validateStyle(event.input);}catch(error){problem('INVALID',error.message);}}
     if(events.length>200)problem('LIMIT','本轮每个账号最多200条云端成长记录');
     if(Buffer.byteLength(JSON.stringify({pets:next,events,memorials}),'utf8')>700000)problem('LIMIT','云端记录容量已满，请精简记录');
     if(next.length>100)problem('LIMIT','本轮最多保存100份云端档案');
-    if(event.action==='import'&&!added)return {ok:true,userId,revision,pets,events,memorials,added,skipped};
-    const committed=await repo.commit(userId,revision,next,now(),events,memorials);if(!committed)problem('CONFLICT','其他设备刚刚修改了资料，请刷新后重试；你的输入已保留');
-    return {ok:true,userId,revision:revision+1,pets:next,events,memorials,added,skipped};
+    if(event.action==='import'&&!added)return {ok:true,userId,revision,pets,events,memorials,planetStyle,added,skipped};
+    const committed=await repo.commit(userId,revision,next,now(),events,memorials,planetStyle);if(!committed)problem('CONFLICT','其他设备刚刚修改了资料，请刷新后重试；你的输入已保留');
+    return {ok:true,userId,revision:revision+1,pets:next,events,memorials,planetStyle,added,skipped};
   }catch(error){return {ok:false,code:error.businessCode||'UNAVAILABLE',message:error.businessCode?error.message:'云端服务暂不可用，请稍后重试'};}};
 }
 module.exports={createHandler};

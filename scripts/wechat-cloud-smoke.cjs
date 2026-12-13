@@ -7,7 +7,7 @@ const config=require('../miniprogram/shared/cloud-config');
 const mode=process.env.WECHAT_CLOUD_MODE||'permissions';
 const out=path.resolve('artifacts/wechat-smoke/cloud-'+mode+'.json');
 const marker='cloud-'+Date.now().toString(36);
-let mp,createdId;
+let mp,createdId,originalStyle,lastTestStyle;
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function bounded(promise){let timer;try{return await Promise.race([promise,new Promise((_,reject)=>timer=setTimeout(()=>reject(new Error('SDK timeout')),20000))]);}finally{clearTimeout(timer);}}
 async function state(){return bounded(mp.evaluate(()=>{const p=getCurrentPages().slice(-1)[0];return {route:p.route,...p.data};}));}
@@ -39,6 +39,9 @@ async function request(action,data={}){
     await bounded(mp.evaluate(id=>{getCurrentPages().slice(-1)[0].setData({title:'验收纪念页',message:'云端纪念文字',eventIds:[id]});return true;},weight.id));s=await method('preview');assert.equal(s.mode,'preview');s=await method('save');assert.equal(s.error,'');assert.equal(s.record.memories.length,1);
     await method('edit');await bounded(mp.evaluate(()=>{getCurrentPages().slice(-1)[0].setData({message:'修改后的纪念文字'});return true;}));s=await method('save');assert.equal(s.error,'');
     await bounded(mp.navigateBack());await bounded(mp.navigateTo('/pages/cloud-memorial/index?petId='+encodeURIComponent(createdId)));s=await untilDone();assert.equal(s.record.message,'修改后的纪念文字');assert.equal(s.record.memories[0].weight,4.5);report.checks.push('memorial preview save edit and reload');
+    await bounded(mp.navigateBack());await bounded(mp.navigateTo('/pages/cloud-planet/index'));s=await untilDone();assert.equal(s.loadError,false,s.error);originalStyle=s.appearance;report.originalStyle=originalStyle;fs.mkdirSync(path.dirname(out),{recursive:true});fs.writeFileSync(out,JSON.stringify(report,null,2));lastTestStyle={version:1,theme:originalStyle.theme==='night'?'dusk':'night',decoration:originalStyle.decoration};
+    s=await method('chooseStyle',{currentTarget:{dataset:{field:'theme',value:lastTestStyle.theme}}});assert.equal(s.styleError,'');assert.equal(s.appearance.theme,lastTestStyle.theme);
+    await bounded(mp.navigateBack());await bounded(mp.navigateTo('/pages/cloud-planet/index'));s=await untilDone();assert.equal(s.appearance.theme,lastTestStyle.theme);const node=s.memorials.find(m=>m.petId===createdId);assert.ok(node);await method('view',{currentTarget:{dataset:{id:node.id}}});for(let i=0;i<100;i++){s=await state();if(s.route==='pages/cloud-memorial/index'&&!s.busy&&s.record)break;await wait(200);}assert.equal(s.route,'pages/cloud-memorial/index');assert.equal(s.error,'');assert.equal(s.record.petId,createdId);report.checks.push('cloud planet style reload and linked memorial');await bounded(mp.navigateBack());await bounded(mp.navigateBack());await bounded(mp.navigateTo('/pages/cloud-memorial/index?petId='+encodeURIComponent(createdId)));s=await untilDone();
     const who=await request('identity');let latest=await request('list',{expectedUserId:who.userId});let removed=await request('removeEvent',{expectedUserId:who.userId,petId:createdId,id:daily.id,expectedRevision:latest.revision});assert.equal(removed.ok,true,removed.message);assert.ok(!removed.events.some(e=>e.id===daily.id));report.checks.push('remove cloud growth record');
     await bounded(mp.navigateBack());s=await method('refresh');
     const identity=await request('identity');let r=await request('remove',{id:createdId,expectedUserId:identity.userId,expectedRevision:s.revision});assert.equal(r.ok,true,r.message);createdId=null;assert.ok(!r.pets.some(p=>p.id===own.id));report.checks.push('remove own fixture');
@@ -46,6 +49,7 @@ async function request(action,data={}){
   report.status='passed';console.log(JSON.stringify(report));
 }catch(e){report.status='failed';report.error=e.message;console.error(e.stack);process.exitCode=1;}
 finally{
+  if(mp&&originalStyle&&lastTestStyle){try{const who=await request('identity');const state=await request('list',{expectedUserId:who.userId});if(JSON.stringify(state.planetStyle)===JSON.stringify(lastTestStyle)){const restored=await request('savePlanetStyle',{expectedUserId:who.userId,input:originalStyle,expectedRevision:state.revision});report.styleCleanup=restored.ok?'restored':restored.code;}else report.styleCleanup='skipped concurrent change';}catch(e){report.styleCleanup=e.message;process.exitCode=1;}}
   if(mp&&createdId){try{const identity=await request('identity');const current=await request('list',{expectedUserId:identity.userId});const r=await request('remove',{id:createdId,expectedUserId:identity.userId,expectedRevision:current.revision});report.cleanup=r.ok?'removed own fixture':r.code;}catch(e){report.cleanup=e.message;}}
   fs.mkdirSync(path.dirname(out),{recursive:true});fs.writeFileSync(out,JSON.stringify(report,null,2));if(mp)mp.disconnect();
 }})();
