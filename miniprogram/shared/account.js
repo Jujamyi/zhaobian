@@ -20,6 +20,12 @@ return {
     }catch(e){if(this.alive)this.setData({error:e.message});}
     finally{if(this.alive)this.setData({busy:false});}
   },
+  petHome(e){
+    const id=e.currentTarget.dataset.id;
+    if(this.data.busy||!this.data.pets.some(p=>p.id===id))return;
+    const source=this.data.unified&&!this.data.cloudMode?'local':'cloud';
+    wx.navigateTo({url:'/pages/pet-home/index?source='+source+'&petId='+encodeURIComponent(id)});
+  },
   managePet(e){require('./archive-menu')(this,e,true,wx);},
   cloudPlanet(){wx.navigateTo({url:'/pages/cloud-planet/index'});},
   data:{profile:{nickname:"",avatar:""},avatar:"",personEditor:false,sex:"",arrived:"",loggedIn:false,storageEnabled:false,loaded:false,busy:false,error:'',notice:'',pets:[],revision:0,editor:false,name:'',breed:'',birthday:'',speciesIndex:0,speciesLabels:['狗狗','猫咪'],migration:null},

@@ -1,0 +1,42 @@
+<view class="journal home">
+  <view wx:if="{{busy}}" class="message">正在打开档案…</view>
+  <view wx:elif="{{error}}" class="alert">{{error}}<button bindtap="refresh">重新加载</button></view>
+  <block wx:elif="{{pet}}">
+    <view class="cover">
+      <view class="identity">
+        <image wx:if="{{pet.avatar}}" class="avatar" mode="aspectFill" src="data:image/jpeg;base64,{{pet.avatar}}"/>
+        <image wx:else class="avatar" mode="aspectFit" src="/assets/archive/{{pet.species}}.svg"/>
+        <view class="bio">
+          <view class="source">{{cloud?'微信云档案':'本机档案'}} · {{pet.species==='cat'?'猫咪':'狗狗'}}</view>
+          <view class="journal-name">{{pet.name}}</view>
+          <view class="source">{{pet.breed || '品种未填写'}}{{pet.sex==='male'?' · 公':pet.sex==='female'?' · 母':''}}</view>
+        </view>
+      </view>
+      <view class="facts">
+        <view>{{pet.age || '生日未填写'}}</view>
+        <view>{{pet.days || '到家日期未填写'}}</view>
+      </view>
+    </view>
+    <view class="links">
+      <button class="book" bindtap="open" data-target="all">成长记录 · {{count}}</button>
+      <button class="memory" bindtap="open" data-target="memorial">纪念页</button>
+    </view>
+    <view class="panel" bindtap="open" data-target="health">
+      <view class="row"><text class="chart-title">健康提醒</text><text class="source">查看全部 {{reminderCount}} ›</text></view>
+      <view wx:if="{{!reminderCount}}" class="hint">记录疫苗或驱虫，设置下次提醒</view>
+      <view wx:for="{{upcoming}}" wx:key="id" class="row health-row">
+        <view class="bio">{{item.name}}<view class="source">{{item.label}} · {{item.due}}</view></view>
+        <text class="badge {{item.days<=0?'urgent':''}}">{{item.status}}</text>
+      </view>
+    </view>
+    <include src="../../shared/weight-chart.wxml"/>
+    <button class="weight-link" bindtap="open" data-target="weight">查看体重记录 ›</button>
+    <view class="panel" bindtap="open" data-target="album">
+      <view class="row"><text class="chart-title">成长相册</text><text class="source">{{photoCount}} 张 ›</text></view>
+      <view wx:if="{{!photoCount}}" class="hint">在成长记录里添加第一张照片</view>
+      <view wx:else class="pictures">
+        <image wx:for="{{photos}}" wx:key="id" mode="aspectFill" src="data:image/jpeg;base64,{{item.photo}}"/>
+      </view>
+    </view>
+  </block>
+</view>

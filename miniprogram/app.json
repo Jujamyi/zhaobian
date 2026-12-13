@@ -6,6 +6,7 @@
     "pages/planet/index",
     "pages/profile/index",
     "pages/pet-edit/index",
+    "pages/pet-home/index",
     "pages/growth/index",
     "pages/community-edit/index",
     "pages/store-detail/index",

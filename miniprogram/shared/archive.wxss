@@ -56,3 +56,6 @@
 .date-line picker{flex:4}
 .date-line button{flex:1}
 .sex-label{font-size:23rpx;color:#668473}
+
+.file-actions .home-link{color:#fff;background:#295746}
+.file-actions button{font-size:26rpx;white-space:nowrap;gap:6rpx;padding:0 4rpx}

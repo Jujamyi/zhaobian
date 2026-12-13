@@ -1,0 +1,14 @@
+<view class="chart">
+        <view class="row"><view class="chart-title">体重趋势</view><text class="chart-caption">最近 7 个称重日</text></view>
+        <block wx:if="{{trend}}">
+          <view class="reading"><text class="kg">{{trend.focus.weight}}</text> kg <text class="reading-date">{{trend.focus.date}} · {{trend.focus.count>1?trend.focus.count+' 次均值':'单次称重'}}</text></view>
+          <view class="plot">
+            <view class="midline"></view>
+            <view wx:for="{{trend.lines}}" wx:key="date" class="segment" style="left:{{item.x}}rpx;top:{{item.y}}rpx;width:{{item.width}}rpx;transform:rotate({{item.angle}}deg)"></view>
+            <button wx:for="{{trend.points}}" wx:key="date" class="point {{item.date===trend.focus.date?'focused':''}}" style="left:{{item.x}}rpx;top:{{item.y}}rpx" data-date="{{item.date}}" bindtap="selectPoint" aria-label="{{item.date}}，{{item.weight}}公斤"><view class="dot"></view></button>
+            <text wx:for="{{trend.points}}" wx:key="date" class="axis" style="left:{{item.x}}rpx">{{item.label}}</text>
+          </view>
+          <view class="chart-caption">{{trend.points.length===1?'再记录一天体重，就能看到变化曲线。':'点选圆点查看体重 · 按称重日等距排列'}}</view>
+        </block>
+        <view wx:else class="chart-empty">还没有体重记录<view class="chart-caption">添加第一次称重，开始记录变化。</view></view>
+      </view>
