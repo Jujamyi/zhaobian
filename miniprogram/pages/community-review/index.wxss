@@ -1,0 +1,17 @@
+.heading{font-size:46rpx;font-weight:600}
+.review button{margin:0;padding:0 22rpx;color:#854730;background:#f6e9df;font-size:26rpx;border-radius:44rpx;line-height:82rpx}
+.review button::after{border:none}
+.review button[disabled]{opacity:.55}
+.review .refresh{background:#e5ede2;color:#315447}
+.tabs,.buttons{display:flex;gap:12rpx;margin-top:28rpx}
+.tabs{background:#e9eee5;border-radius:26rpx;padding:8rpx}
+.tabs button,.buttons button{flex:1;padding:0}
+.tabs button{color:#5e7369;background:transparent;line-height:72rpx}
+.tabs .chosen{background:white;color:#25483e;border-radius:20rpx}
+.buttons .approve{background:#285447;color:white}
+.blank{text-align:center;margin:60rpx 0;color:#627367}
+.category,.disclosure{color:#795535;font-size:25rpx}
+.headline,.body,.feedback{white-space:pre-wrap;word-break:break-all;margin:20rpx 0;line-height:1.7}
+.headline{font-size:34rpx;font-weight:600}
+.feedback{background:#f8f3e9;padding:18rpx;border-radius:18rpx}
+.photo{width:100%;border-radius:18rpx;margin-top:24rpx}

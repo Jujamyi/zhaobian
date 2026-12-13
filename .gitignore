@@ -4,3 +4,4 @@ node_modules/
 __pycache__/
 artifacts/wechat-smoke/
 artifacts/wechat-memorial/
+cloudfunctions/zhaobianCommunityV1/admin.local.json

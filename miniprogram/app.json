@@ -9,6 +9,7 @@
     "pages/pet-home/index",
     "pages/growth/index",
     "pages/community-edit/index",
+    "pages/community-review/index",
     "pages/store-detail/index",
     "pages/memorial/index",
     "pages/backup/index",

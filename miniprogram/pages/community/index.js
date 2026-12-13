@@ -2,7 +2,7 @@ const request=require('../../shared/community-client');
 const M=require('../../shared/model'),C=require('../../shared/community');
 const store=C.createStore({getItem:k=>wx.getStorageSync(k),setItem:(k,v)=>wx.setStorageSync(k,v)},M.posts);
 Page({
- data:{mode:'local',busy:false,tabs:[{id:'local',title:'本机'},{id:'feed',title:'社区'},{id:'mine',title:'我的投稿'}],shownPosts:[],category:'全部',query:'',categories:['全部',...C.categories],error:''},
+ data:{admin:false,mode:'local',busy:false,tabs:[{id:'local',title:'本机'},{id:'feed',title:'社区'},{id:'mine',title:'我的投稿'}],shownPosts:[],category:'全部',query:'',categories:['全部',...C.categories],error:''},
  onShow(){return this.reload();},
  onHide(){this.ticket=null;},
  switchMode(e){
@@ -13,11 +13,12 @@ Page({
    const ticket=this.ticket={};
    const mode=this.data.mode;
    this.posts=[];
-   this.setData({busy:mode!=='local',error:'',shownPosts:[]});
+   this.setData({admin:false,busy:mode!=='local',error:'',shownPosts:[]});
    if(mode==='local')return this.renderPosts();
    try{
      const result=await request(mode);
      if(ticket!==this.ticket)return;
+     if(mode==='mine')this.setData({admin:result.admin===true});
      const labels={pending:'待审核',approved:'已公开',rejected:'未通过',hidden:'已隐藏'};
      this.posts=result.posts.map(p=>({...p,label:labels[p.status]||'不可见'}));
      this.renderPosts();
@@ -33,6 +34,9 @@ Page({
  },
  search(e){this.setData({query:e.detail.value});if(!this.data.busy&&!this.data.error)this.renderPosts();},
  filter(e){this.setData({category:e.currentTarget.dataset.value});if(!this.data.busy&&!this.data.error)this.renderPosts();},
+ review(){
+   if(this.data.admin&&this.data.mode==='mine')wx.navigateTo({url:'/pages/community-review/index'});
+ },
  publish(){
    const cloud=this.data.mode!=='local';
    wx.navigateTo({url:'/pages/community-edit/index'+(cloud?'?cloud=1':''),

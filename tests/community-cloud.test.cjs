@@ -8,11 +8,18 @@ function fixture(){
   const match=(row,q)=>row&&Object.keys(q).every(k=>row[k]===q[k]);
   const repo={
     async add(row){if(docs.has(row._id))throw Error('duplicate');docs.set(row._id,row);},
-    async find(q){return Array.from(docs.values()).filter(row=>match(row,q));},
+    async find(q,offset=0,limit=10){return Array.from(docs.values()).filter(row=>match(row,q)).slice(offset,offset+limit);},
+    async review(q,change){
+      const row=docs.get(q._id);
+      if(!match(row,q))return false;
+      Object.assign(row,change);return true;
+    },
     async remove(q){return match(docs.get(q._id),q)&&docs.delete(q._id);}
   };
   const user=OPENID=>createService(repo,()=>({APPID:'app',OPENID}));
-  return {docs,a:user('first'),b:user('second'),guest:user('')};
+  const admins=[];
+  const moderator=createService(repo,()=>({APPID:'app',OPENID:'reviewer'}),admins);
+  return {admins,moderator,docs,a:user('first'),b:user('second'),guest:user('')};
 }
 test('cloud submissions stay private until an administrator approves and exclude private fields',async()=>{
   const {docs,a,b,guest}=fixture();
@@ -67,4 +74,82 @@ test('cancelled publication never uploads and submission only sends the selected
   await modal.success({confirm:true});
   assert.equal(calls,1);
   assert.ok(submitted);
+});
+
+test('review permissions come from server identity and are checked on every action',async()=>{
+  const {a,moderator,admins,docs}=fixture();
+  const {id}=await a(submit);
+  const list={action:'reviewList',status:'pending',admin:true};
+  assert.equal((await a(list)).ok,false);
+  admins.push((await moderator({action:'mine'})).accountId);
+  assert.equal((await moderator({action:'mine'})).admin,true);
+  const [post]=(await moderator(list)).posts;
+  assert.equal(post.owner,undefined);
+  const action={action:'moderate',id,createdAt:post.createdAt,decision:'approved'};
+  assert.equal((await a({...action,admin:true,accountId:admins[0]})).ok,false);
+  admins.pop();
+  assert.equal((await moderator(action)).ok,false);
+  assert.equal(docs.get(id).status,'pending');
+});
+test('only valid review transitions succeed and feedback stays private',async()=>{
+  const {a,b,moderator,admins,docs}=fixture();
+  admins.push((await moderator({action:'mine'})).accountId);
+  const {id}=await a(submit);
+  const cmd={action:'moderate',id,createdAt:docs.get(id).createdAt};
+  const decide=(decision,reason)=>moderator({...cmd,decision,reason});
+  assert.equal((await decide('hidden','x')).ok,false);
+  assert.equal((await decide('rejected',' ')).ok,false);
+  assert.equal((await decide('approved')).ok,true);
+  assert.equal((await decide('rejected','stale')).ok,false);
+  const [publicPost]=(await b({action:'feed'})).posts;
+  assert.equal(publicPost.reason,undefined);
+  assert.equal(publicPost.reviewer,undefined);
+  assert.equal((await decide('hidden','请补充说明')).ok,true);
+  assert.equal((await a({action:'mine'})).posts[0].reason,'请补充说明');
+  assert.equal((await b({action:'feed'})).posts.length,0);
+  assert.equal((await decide('approved')).ok,false);
+});
+test('review queue paginates, records rejection, and checks original submission timestamp',async()=>{
+  const {a,moderator,admins}=fixture();
+  admins.push((await moderator({action:'mine'})).accountId);
+  for(let i=0;i<9;i++)await a({...submit,requestId:'test-post-'+i});
+  const q={action:'reviewList',status:'pending'};
+  const first=await moderator(q);
+  assert.equal(first.posts.length,8);
+  assert.equal(first.more,true);
+  const {posts:[post],more}=await moderator({...q,offset:8});
+  assert.equal(more,false);
+  const cmd={action:'moderate',id:post.id,decision:'rejected',reason:'信息不完整'};
+  assert.equal((await moderator({...cmd,createdAt:'2000-01-01'})).ok,false);
+  assert.equal((await moderator({...cmd,createdAt:post.createdAt})).ok,true);
+  assert.equal((await moderator({...q,status:'rejected'})).posts[0].reason,cmd.reason);
+});
+
+test('review page keeps private rows off screen on exit and requires confirmation',async()=>{
+  const vm=require('node:vm'),fs=require('node:fs');
+  let page,modal,calls=0;
+  const post={id:'test',createdAt:'2026-01-01',title:'投稿',photo:'image'};
+  const request=async action=>{
+    if(action==='reviewList')return {posts:[post],more:false};
+    calls++;return {ok:true};
+  };
+  vm.runInNewContext(fs.readFileSync('miniprogram/pages/community-review/index.js','utf8'),{
+    Page:p=>page=p,require:()=>request,wx:{showModal:o=>modal=o,showToast(){}}
+  });
+  page.setData=d=>Object.assign(page.data,d);
+  await page.onShow();
+  const tap=decision=>page.decide({currentTarget:{dataset:{id:post.id,decision}}});
+  tap('approved');
+  assert.equal(modal,undefined);
+  post.photoReady=true;
+  tap('approved');
+  await modal.success({confirm:false});
+  tap('rejected');
+  await modal.success({confirm:true,content:' '});
+  assert.equal(calls,0);
+  tap('approved');
+  await modal.success({confirm:true});
+  assert.equal(calls,1);
+  page.onHide();
+  assert.equal(page.data.posts.length,0);
 });

@@ -10,13 +10,39 @@ function postFields(input){
     (photo&&!/^[/]9j[/][A-Za-z0-9+/]+={0,2}$/.test(photo)))throw Error('请重新选择照片');
   return {...fields,photo};
 }
-function createService(repo,identity){
+function expose(p,owner,privateView){
+  return {...postFields(p),id:p._id,status:p.status,own:p.owner===owner,date:p.createdAt.slice(0,10),
+    ...(privateView?{reason:p.reason||'',reviewedAt:p.reviewedAt||'',createdAt:p.createdAt}:{})};
+}
+function createService(repo,identity,admins=[]){
   return async function handle(event={}){
     const {OPENID,APPID}=identity();
     if(!OPENID||!APPID)return {ok:false,message:'无法确认微信身份'};
     const owner=hash('community:'+APPID+':'+OPENID);
+    const reviewer=hash(APPID+'\0'+OPENID);
+    const admin=admins.includes(reviewer);
     const mine=event.action==='mine';
     try{
+      if(event.action==='reviewList'||event.action==='moderate'){
+        if(!admin)return {ok:false,message:'仅社区管理员可审核'};
+        if(event.action==='reviewList'){
+          const {status,offset=0}=event;
+          if(!['pending','approved','rejected','hidden'].includes(status)||!Number.isSafeInteger(offset)||offset<0)
+            return {ok:false,message:'审核列表参数无效'};
+          const rows=await repo.find({kind,status},offset,9);
+          return {ok:true,more:rows.length>8,posts:rows.slice(0,8).map(p=>expose(p,owner,true))};
+        }
+        const {id,decision,createdAt}=event;
+        const reason=typeof event.reason==='string'?event.reason.trim():'';
+        if(typeof id!=='string'||!/^post-[a-f0-9]{64}$/.test(id)||typeof createdAt!=='string'||!Number.isFinite(Date.parse(createdAt))||
+          !['approved','rejected','hidden'].includes(decision))return {ok:false,message:'审核参数无效'};
+        if(decision!=='approved'&&(!reason||Array.from(reason).length>120))return {ok:false,message:'请填写 1 至 120 字原因'};
+        const status=decision==='hidden'?'approved':'pending';
+        const reviewedAt=new Date().toISOString();
+        const change={status:decision,reason:decision==='approved'?'':reason,reviewedAt,reviewer};
+        const updated=await repo.review({kind,_id:id,status,createdAt},change);
+        return updated?{ok:true}:{ok:false,message:'投稿已变动，请刷新后重新核对'};
+      }
       if(event.action==='submit'){
         if(typeof event.requestId!=='string'||!/^[a-z0-9-]{10,80}$/.test(event.requestId))return {ok:false,message:'请重新进入投稿页面'};
         let input;
@@ -35,10 +61,8 @@ function createService(repo,identity){
       }
       if(!mine&&event.action!=='feed')return {ok:false,message:'操作无效'};
       const docs=await repo.find(mine?{kind,owner}:{kind,status:'approved'});
-      const posts=docs.filter(p=>p.kind===kind&&(mine?p.owner===owner:p.status==='approved')).map(p=>({
-        ...postFields(p),id:p._id,status:p.status,own:p.owner===owner,date:p.createdAt.slice(0,10)
-      }));
-      return {ok:true,posts};
+      const posts=docs.filter(p=>p.kind===kind&&(mine?p.owner===owner:p.status==='approved')).map(p=>expose(p,owner,mine));
+      return {ok:true,posts,...(mine?{admin,accountId:reviewer}:{})};
     }catch(e){return {ok:false,message:'社区暂不可用，请稍后重试'};}
   };
 }

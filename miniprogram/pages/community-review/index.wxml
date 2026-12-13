@@ -1,0 +1,33 @@
+<view class="page review">
+  <view class="row">
+    <view class="heading">投稿管理</view>
+    <button class="refresh" disabled="{{busy}}" bindtap="load">刷新</button>
+  </view>
+  <view class="tabs">
+    <button wx:for="{{tabs}}" wx:key="id" class="{{status===item.id?'chosen':''}}" disabled="{{busy}}" data-id="{{item.id}}" bindtap="select">{{item.title}}</button>
+  </view>
+  <view wx:if="{{busy && !posts[0]}}" class="blank">正在加载投稿…</view>
+  <view wx:elif="{{error}}" class="blank">{{error}}</view>
+  <view wx:elif="{{!posts[0]}}" class="blank">{{status==='pending'?'所有投稿都已处理':'这个分类暂时没有投稿'}}</view>
+  <block wx:else>
+  <view wx:for="{{posts}}" wx:key="id" class="card copy">
+    <view class="row"><text class="category">{{item.category}}</text><text class="muted">{{item.date}}</text></view>
+    <view class="headline">{{item.title}}</view>
+    <view class="disclosure">{{item.commercial==='yes'?'商业合作':'非商业合作'}}{{item.usageDays?' · 使用 '+item.usageDays+' 天':''}}</view>
+    <image wx:if="{{item.photo}}" mode="widthFix" class="photo" src="data:image/jpeg;base64,{{item.photo}}" data-id="{{item.id}}" bindload="photoLoaded" binderror="photoError"/>
+    <view class="body">{{item.text}}</view>
+    <view class="feedback" wx:if="{{item.reason}}">审核反馈 · {{item.reason}}</view>
+    <view wx:if="{{item.photoFailed}}" class="feedback">照片加载失败，请刷新并核对后再通过。</view>
+    <view wx:if="{{status==='pending'}}" class="buttons">
+      <button disabled="{{busy}}" data-id="{{item.id}}" data-decision="rejected" bindtap="decide">驳回</button>
+      <button class="approve" disabled="{{busy||item.photoFailed||(item.photo && !item.photoReady)}}" data-id="{{item.id}}" data-decision="approved" bindtap="decide">通过并公开</button>
+    </view>
+    <button wx:elif="{{status==='approved'}}" disabled="{{busy}}" data-id="{{item.id}}" data-decision="hidden" bindtap="decide">下架</button>
+  </view>
+  </block>
+  <view wx:if="{{(offset || more) && !error}}" class="row">
+    <button disabled="{{busy||!offset}}" data-step="-8" bindtap="turn">上一页</button>
+    <text>第 {{offset/8+1}} 页</text>
+    <button disabled="{{busy||!more}}" data-step="8" bindtap="turn">下一页</button>
+  </view>
+</view>
