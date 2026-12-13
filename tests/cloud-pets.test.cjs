@@ -197,3 +197,20 @@ test('cancelled and failed image choices retain previous avatar and unlock form'
  global.wx={chooseMedia:args=>args.fail({errMsg})};methods.choosePhoto.call(p);assert.equal(p.data.avatar,'existing');assert.equal(p.data.busy,false);assert.equal(!!p.data.error,!errMsg.includes('cancel'));
  }}finally{delete global.wx;}
 });
+
+test('cloud journal validates photos, preserves them for older clients and removes explicitly',async()=>{
+  const s=await session(fixture());
+  const {pets:[{id:petId}]}=await s.call('save',{input:pet,requestId:'request-0001',expectedRevision:0});
+  const input={type:'daily',note:'公园',date:'2026-01-02'},photo='/9j/2Q==';
+  const request={petId,requestId:'journal-0001',expectedRevision:1};
+  for(const bad of ['file://test','/9j/'+'a'.repeat(65536),42]){
+    assert.equal((await s.call('saveEvent',{...request,input:{...input,photo:bad}})).code,'INVALID');
+  }
+  const result=await s.call('saveEvent',{...request,input:{...input,photo}});
+  const id=result.events[0].id;
+  assert.equal((await s.call('list')).events[0].photo,photo);
+  const edited=await s.call('saveEvent',{petId,id,input,expectedRevision:2});
+  assert.equal(edited.events[0].photo,photo);
+  const cleared=await s.call('saveEvent',{petId,id,input:{...input,photo:''},expectedRevision:3});
+  assert.equal(cleared.events[0].photo,undefined);
+});

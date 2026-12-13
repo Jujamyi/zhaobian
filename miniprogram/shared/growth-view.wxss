@@ -41,3 +41,16 @@
 .entry-form .input{width:auto;font-size:28rpx;background:#f4f6f1}
 .entry-form textarea{height:210rpx}
 .entry-form .save{margin-top:32rpx}
+
+.photo-canvas{position:fixed;left:-600px;top:0;width:480px;height:480px;pointer-events:none}
+.photo-tools{margin:22rpx 0 10rpx}
+.photo-tools button:first-child{background:#e7efe5}
+.entry-photo{display:block;width:100%;height:320rpx;border-radius:20rpx;margin:18rpx 0}
+.album-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12rpx;margin-top:26rpx}
+.tile{position:relative;overflow:hidden;border-radius:22rpx;height:220rpx;background:#e7ede5}
+.tile image,.lightbox image{display:block;width:100%;height:100%}
+.tile view{position:absolute;bottom:0;left:0;right:0;padding:36rpx 12rpx 14rpx;background:linear-gradient(transparent,#112721bd);color:white;text-align:center;font-size:22rpx}
+.lightbox{position:fixed;inset:0;z-index:20;background:#12251f;color:#fff;padding:32rpx;font-size:28rpx}
+.lightbox button{color:white;background:#ffffff20}
+.lightbox swiper{height:62vh;margin:24rpx 0}
+.caption{margin-top:14rpx;max-height:14vh;word-break:break-all;color:#dae6db}

@@ -45,7 +45,7 @@ function createHandler(repo,{getIdentity,storageEnabled=false,now=()=>new Date()
     }
     if(['saveEvent','removeEvent'].includes(event.action)){
       if(!pets.some(p=>p.id===event.petId))problem('NOT_FOUND','云端宠物档案已不存在');
-      if(event.action==='saveEvent'){const input=eventFields(event.input);if(event.id){const i=events.findIndex(e=>e.id===event.id&&e.petId===event.petId);if(i<0)problem('NOT_FOUND','这条成长记录已不存在');events[i]={...input,id:event.id,petId:event.petId};}
+      if(event.action==='saveEvent'){const input=eventFields(event.input);if(event.id){const i=events.findIndex(e=>e.id===event.id&&e.petId===event.petId);if(i<0)problem('NOT_FOUND','这条成长记录已不存在');if(event.input.photo===undefined&&events[i].photo)input.photo=events[i].photo;events[i]={...input,id:event.id,petId:event.petId};}
       else{if(typeof event.requestId!=='string'||!/^[a-zA-Z0-9_-]{8,100}$/.test(event.requestId))problem('INVALID','保存请求无效');const id='event-'+hash(userId+':'+event.requestId).slice(0,40);if(events.some(e=>e.id===id))problem('CONFLICT','记录可能已保存，请刷新查看');events.push({...input,id,petId:event.petId});}}
       else{if(!events.some(e=>e.id===event.id&&e.petId===event.petId))problem('NOT_FOUND','这条成长记录已不存在');events=events.filter(e=>e.id!==event.id);}
     }
@@ -55,7 +55,7 @@ function createHandler(repo,{getIdentity,storageEnabled=false,now=()=>new Date()
       const pet=pets.find(p=>p.id===event.petId);if(!pet)problem('NOT_FOUND','云端宠物档案已不存在');
       const old=memorials.find(m=>m.petId===event.petId);
       if(event.action==='removeMemorial'){if(!old)problem('NOT_FOUND','纪念页已不存在');memorials=memorials.filter(m=>m.petId!==event.petId);}
-      else{const input=event.input;if(!input||typeof input.title!=='string'||typeof input.message!=='string'||!Array.isArray(input.eventIds)||input.eventIds.length>20||new Set(input.eventIds).size!==input.eventIds.length)problem('INVALID','请选择最多20条不重复的成长记录');let fields;try{fields=Pets.validateMemorial(input);}catch(e){problem('INVALID',e.message);}const memories=input.eventIds.map(id=>{const e=events.find(e=>e.id===id&&e.petId===event.petId);if(!e)problem('INVALID','所选成长记录已不存在或不属于这只宠物');return {sourceEventId:e.id,...eventFields(e)};});const time=now();const record={...fields,id:old?old.id:'memorial-'+hash(userId+':'+event.petId).slice(0,40),petId:event.petId,petName:pet.name,visibility:'private',memories,createdAt:old?old.createdAt:time,updatedAt:time};memorials=[...memorials.filter(m=>m.petId!==event.petId),record];}
+      else{const input=event.input;if(!input||typeof input.title!=='string'||typeof input.message!=='string'||!Array.isArray(input.eventIds)||input.eventIds.length>20||new Set(input.eventIds).size!==input.eventIds.length)problem('INVALID','请选择最多20条不重复的成长记录');let fields;try{fields=Pets.validateMemorial(input);}catch(e){problem('INVALID',e.message);}const memories=input.eventIds.map(id=>{const e=events.find(e=>e.id===id&&e.petId===event.petId);if(!e)problem('INVALID','所选成长记录已不存在或不属于这只宠物');return {sourceEventId:e.id,...eventFields({...e,photo:''})};});const time=now();const record={...fields,id:old?old.id:'memorial-'+hash(userId+':'+event.petId).slice(0,40),petId:event.petId,petName:pet.name,visibility:'private',memories,createdAt:old?old.createdAt:time,updatedAt:time};memorials=[...memorials.filter(m=>m.petId!==event.petId),record];}
     }
     if(event.action==='saveProfile'){
       try{profile=Pets.profile(event.input);}catch(e){problem('INVALID',e.message);}

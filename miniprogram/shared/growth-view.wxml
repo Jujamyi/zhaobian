@@ -16,6 +16,13 @@
       <block wx:if="{{typeIndex==1}}"><view class="label">体重（kg）</view><input class="input" type="digit" value="{{weight}}" data-field="weight" bindinput="field" placeholder="0.01 至 300，最多两位小数"/></block>
       <view class="label">{{typeIndex==0?'今天的小事':'备注（选填）'}}</view>
       <textarea class="input" maxlength="2000" value="{{note}}" data-field="note" bindinput="field" placeholder="记下一点共同的小事"/>
+      <canvas id="avatarCanvas" type="2d" class="photo-canvas"/>
+      <image wx:if="{{photo}}" mode="widthFix" class="entry-photo" src="data:image/jpeg;base64,{{photo}}"/>
+      <view class="row photo-tools">
+        <button disabled="{{busy}}" bindtap="choosePhoto">{{photo?'更换照片':'＋ 添加照片'}}</button>
+        <button wx:if="{{photo}}" disabled="{{busy}}" bindtap="removePhoto">移除照片</button>
+      </view>
+      <view class="source">每条可附一张照片，压缩后{{cloud?'随记录保存到微信云档案':'保存在本机'}}。</view>
       <button class="save" disabled="{{busy}}" loading="{{busy}}" bindtap="save">保存记录</button>
       <button disabled="{{busy}}" bindtap="cancel">返回时间线</button>
     </view>
@@ -39,8 +46,18 @@
         <button class="{{filter==='all'?'active-tab':''}}" data-filter="all" bindtap="filterEvents">全部</button>
         <button class="{{filter==='daily'?'active-tab':''}}" data-filter="daily" bindtap="filterEvents">日常</button>
         <button class="{{filter==='weight'?'active-tab':''}}" data-filter="weight" bindtap="filterEvents">体重</button>
+        <button class="{{filter==='album'?'active-tab':''}}" data-filter="album" bindtap="filterEvents">相册</button>
       </view>
-      <view wx:if="{{!shownCount}}" class="empty">{{filter==='all'?'还没有记录，记下第一次散步吧。':'这个分类还没有记录。'}}</view>
+      <block wx:if="{{filter==='album'}}">
+        <view wx:if="{{!shownCount}}" class="empty">相册里还没有照片。点「记一笔」，保存第一张吧。</view>
+        <view wx:else class="album-grid">
+          <view wx:for="{{events}}" wx:key="id" wx:if="{{item.photo}}" class="tile" data-index="{{index}}" bindtap="openPhoto">
+            <image mode="aspectFill" src="data:image/jpeg;base64,{{item.photo}}"/>
+            <view>{{item.date}}</view>
+          </view>
+        </view>
+      </block>
+      <view wx:elif="{{!shownCount}}" class="empty">{{filter==='all'?'还没有记录，记下第一次散步吧。':'这个分类还没有记录。'}}</view>
       <block wx:for="{{events}}" wx:key="id">
         <block wx:if="{{item.visible}}">
           <view wx:if="{{item.heading}}" class="month">{{item.heading}}</view>
@@ -49,6 +66,7 @@
             <view class="entry-content">
               <view class="row"><text class="type {{item.type}}">{{item.type==='weight'?'体重':'日常'}}</text><button class="more" disabled="{{busy}}" data-id="{{item.id}}" bindtap="eventMenu" aria-label="管理{{item.date}}的记录">•••</button></view>
               <view wx:if="{{item.type==='weight'}}" class="amount">{{item.weight}} kg</view>
+              <image wx:if="{{item.photo}}" mode="aspectFill" class="entry-photo" data-index="{{index}}" bindtap="openPhoto" src="data:image/jpeg;base64,{{item.photo}}"/>
               <view wx:if="{{item.note}}" class="note">{{item.note}}</view>
             </view>
           </view>
@@ -56,4 +74,14 @@
       </block>
     </block>
   </block>
+  <view wx:if="{{previewIndex>=0}}" class="lightbox">
+    <view class="row"><text>{{previewIndex+1}} / {{photoCount}}</text><button bindtap="closePhoto">关闭</button></view>
+    <swiper current="{{previewIndex}}" bindchange="changePhoto">
+      <swiper-item wx:for="{{events}}" wx:key="id" wx:if="{{item.photo}}">
+        <image mode="aspectFit" bindtap="closePhoto" src="data:image/jpeg;base64,{{item.photo}}"/>
+      </swiper-item>
+    </swiper>
+    <view>{{events[album[previewIndex]].date}}</view>
+    <scroll-view scroll-y class="caption">{{events[album[previewIndex]].note}}</scroll-view>
+  </view>
 </view>

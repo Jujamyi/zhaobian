@@ -13,25 +13,29 @@ function describe(pet,now=new Date()){
   }
   return {...pet,age,days};
 }
-function thumbnail(page,path){
+function thumbnail(page,path,journal=false){
   return new Promise((resolve,reject)=>{
     const fail=()=>reject(new Error('照片处理失败，请换一张重试'));
     wx.createSelectorQuery().in(page).select('#avatarCanvas').node(result=>{
       if(!result||!result.node)return fail();
       try{
         const canvas=result.node;
-        canvas.width=160;canvas.height=160;
         const image=canvas.createImage();
         image.onerror=fail;
         image.onload=()=>{
           try{
             const size=Math.min(image.width,image.height);
+            const scale=Math.min(1,480/Math.max(image.width,image.height));
+            const width=journal?Math.max(1,Math.round(image.width*scale)):160;
+            const height=journal?Math.max(1,Math.round(image.height*scale)):160;
+            canvas.width=width;canvas.height=height;
             const ctx=canvas.getContext('2d');
-            ctx.fillStyle='#fff';ctx.fillRect(0,0,160,160);
-            ctx.drawImage(image,(image.width-size)/2,(image.height-size)/2,size,size,0,0,160,160);
-            wx.canvasToTempFilePath({canvas,destWidth:160,destHeight:160,fileType:'jpg',quality:0.75,
+            ctx.fillStyle='#fff';ctx.fillRect(0,0,width,height);
+            if(journal)ctx.drawImage(image,0,0,width,height);
+            else ctx.drawImage(image,(image.width-size)/2,(image.height-size)/2,size,size,0,0,160,160);
+            wx.canvasToTempFilePath({canvas,destWidth:width,destHeight:height,fileType:'jpg',quality:journal?0.64:0.75,
               success:res=>wx.getFileSystemManager().readFile({filePath:res.tempFilePath,encoding:'base64',
-                success:r=>{try{resolve(Pets.validateAvatar(r.data));}catch(e){reject(e);}},fail}),fail},page);
+                success:r=>{try{resolve(journal?Pets.validatePhoto(r.data):Pets.validateAvatar(r.data));}catch(e){reject(e);}},fail}),fail},page);
           }catch(e){fail();}
         };
         image.src=path;
@@ -41,7 +45,7 @@ function thumbnail(page,path){
 }
 const methods={
   async preparePhoto(path){
-    try{const avatar=await thumbnail(this,path);if(this.alive!==false)this.setData({avatar});}
+    try{const journal=!!this.data.journal;const image=await thumbnail(this,path,journal);if(this.alive!==false)this.setData(journal?{photo:image}:{avatar:image});}
     catch(e){if(this.alive!==false)this.setData({error:e.message});}
     finally{if(this.alive!==false)this.setData({busy:false});}
   },

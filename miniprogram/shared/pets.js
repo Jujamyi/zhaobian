@@ -74,7 +74,7 @@
     function saveEvent(petId,input,id){
       const fields=validateEvent(input),data=read();
       if(!data.pets.some(p=>p.id===petId))throw new Error('宠物档案已不存在');
-      if(id){const i=data.events.findIndex(e=>e.id===id&&e.petId===petId);if(i<0)throw new Error('成长记录已不存在');data.events[i]={...fields,id,petId};}
+      if(id){const i=data.events.findIndex(e=>e.id===id&&e.petId===petId);if(i<0)throw new Error('成长记录已不存在');if(input.photo===undefined&&data.events[i].photo)fields.photo=data.events[i].photo;data.events[i]={...fields,id,petId};}
       else data.events.push({...fields,id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12),petId});
       persist(data);
     }
@@ -84,7 +84,7 @@
     function previewMemorial(petId,input){
       const fields=validateMemorial(input),data=read(),pet=data.pets.find(p=>p.id===petId);if(!pet)throw new Error('宠物档案已不存在');
       const selected=input.eventIds||[];if(!Array.isArray(selected)||new Set(selected).size!==selected.length)throw new Error('请选择有效且不重复的成长记录');
-      const memories=selected.map(id=>{const e=data.events.find(e=>e.id===id&&e.petId===petId);if(!e)throw new Error('所选成长记录已不存在或不属于这只宠物');return {sourceEventId:e.id,...validateEvent(e)};});
+      const memories=selected.map(id=>{const e=data.events.find(e=>e.id===id&&e.petId===petId);if(!e)throw new Error('所选成长记录已不存在或不属于这只宠物');return {sourceEventId:e.id,...validateEvent({...e,photo:''})};});
       return {...fields,petId,petName:pet.name,visibility:'private',memories};
     }
     function saveMemorial(petId,input,id){
@@ -95,6 +95,11 @@
     }
     function removeMemorial(id){const data=read();if(!data.memorials.some(m=>m.id===id))throw new Error('纪念页已不存在');data.memorials=data.memorials.filter(m=>m.id!==id);persist(data);}
     return {list,save,remove,events,saveEvent,removeEvent,memorials,getMemorial,previewMemorial,saveMemorial,removeMemorial,snapshot:()=>read()};
+  }
+  function validatePhoto(value){
+    if(typeof value!=='string'||value.length>65536||value.length%4!==0||!/^[/]9j[/][A-Za-z0-9+/]+={0,2}$/.test(value))
+      throw new Error('照片过大或格式无效，请换一张照片');
+    return value;
   }
   function validateEvent(input){
     if(!['daily','weight'].includes(input.type))throw new Error('请选择日常或体重记录');
@@ -109,9 +114,11 @@
       if(!/^\d+(\.\d{1,2})?$/.test(raw)||Number(raw)<=0||Number(raw)>300)throw new Error('体重需大于0且不超过300 kg，最多两位小数');
       weight=Number(raw);
     }
-    return {type:input.type,date:input.date,note,weight};
+    const fields={type:input.type,date:input.date,note,weight};
+    if(input.photo!==undefined&&input.photo!=='')fields.photo=validatePhoto(input.photo);
+    return fields;
   }
   function validateMemorial(input){const title=String(input.title||'').trim(),message=String(input.message||'').trim();if(!title||Array.from(title).length>40)throw new Error('纪念页标题需要1至40个字');if(Array.from(message).length>2000)throw new Error('纪念文字最多2000个字');return {title,message};}
-  const api={validate,profile,validateAvatar,validateEvent,validateMemorial,createStore,key};
+  const api={validate,profile,validateAvatar,validatePhoto,validateEvent,validateMemorial,createStore,key};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Pets=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

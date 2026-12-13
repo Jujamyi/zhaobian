@@ -1,3 +1,4 @@
+const {choosePhoto,preparePhoto}=require('./portrait').methods;
 function trend(events){
   // Dates have no timestamps. Group same-day measurements instead of inferring an order.
   const days=new Map();
@@ -36,11 +37,23 @@ function timeline(events,filter){
     return {...e,heading,visible,day:e.date.slice(8)};
   });
 }
+function countRows(rows,filter){
+  return rows.filter(e=>filter==='album'?e.photo:e.visible).length;
+}
 function present(events,filter='all'){
   const rows=timeline(events,filter);
-  return {events:rows,trend:trend(events),filter,shownCount:rows.filter(e=>e.visible).length};
+  const album=rows.map((e,i)=>e.photo?i:-1).filter(i=>i>=0);
+  return {album,photoCount:album.length,previewIndex:-1,events:rows,trend:trend(events),filter,shownCount:countRows(rows,filter)};
 }
 const methods={
+  choosePhoto,preparePhoto,
+  removePhoto(){if(!this.data.busy)this.setData({photo:''});},
+  openPhoto(e){
+    const previewIndex=this.data.album.indexOf(Number(e.currentTarget.dataset.index));
+    if(previewIndex>=0)this.setData({previewIndex});
+  },
+  changePhoto(e){if(this.data.previewIndex>=0)this.setData({previewIndex:e.detail.current});},
+  closePhoto(){this.setData({previewIndex:-1});},
   selectPoint(e){
     const graph=this.data.trend;
     if(!graph)return;
@@ -49,9 +62,9 @@ const methods={
   },
   filterEvents(e){
     const filter=e.currentTarget.dataset.filter;
-    if(!['all','daily','weight'].includes(filter))return;
+    if(!['all','daily','weight','album'].includes(filter))return;
     const events=timeline(this.data.events,filter);
-    this.setData({events,filter,shownCount:events.filter(e=>e.visible).length});
+    this.setData({events,filter,shownCount:countRows(events,filter)});
   },
   eventMenu(e){
     if(this.data.busy)return;

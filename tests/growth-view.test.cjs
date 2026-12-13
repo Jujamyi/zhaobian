@@ -59,3 +59,39 @@ test('record menu dispatches the chosen action and ignores stale selections',t=>
   menu.success({tapIndex:1});
   assert.deepEqual(calls,['edit d','remove d']);
 });
+
+test('album orders photos by date, opens the tapped photo and tracks swipes',()=>{
+  const photo='/9j/2Q==';
+  const page=journal([{...daily('2026-01-01'),photo},daily('2026-01-02'),{...weight('2026-01-03',3),photo}]);
+  page.filterEvents(tap({filter:'album'}));
+  assert.deepEqual(page.data.album,[0,2]);
+  assert.equal(page.data.photoCount,2);
+  assert.equal(page.data.shownCount,2);
+  assert.ok(page.data.events.every(e=>!e.visible));
+  page.openPhoto(tap({index:2}));
+  assert.equal(page.data.previewIndex,1);
+  page.changePhoto({detail:{current:0}});
+  assert.equal(page.data.previewIndex,0);
+  page.closePhoto();
+  assert.equal(page.data.previewIndex,-1);
+});
+
+test('local photos follow their event and stay out of other pets and memorial snapshots',()=>{
+  const Pets=require('../miniprogram/shared/pets');
+  let raw;
+  const store=Pets.createStore({getItem:()=>raw,setItem:(k,v)=>{raw=v}});
+  store.save({species:'cat',name:'咪咪'});
+  store.save({species:'dog',name:'豆豆'});
+  const [cat,dog]=store.list();
+  const input=daily('2026-01-01'),photo='/9j/2Q==';
+  store.saveEvent(cat.id,{...input,photo});
+  const [event]=store.events(cat.id);
+  assert.equal(event.photo,photo);
+  assert.deepEqual(store.events(dog.id),[]);
+  store.saveEvent(cat.id,input,event.id);
+  assert.equal(store.events(cat.id)[0].photo,photo);
+  const snapshot=store.previewMemorial(cat.id,{title:'猫',message:'回忆',eventIds:[event.id]});
+  assert.equal(snapshot.memories[0].photo,undefined);
+  store.removeEvent(cat.id,event.id);
+  assert.deepEqual(present(store.events(cat.id)).album,[]);
+});
