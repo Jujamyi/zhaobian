@@ -4,10 +4,10 @@
   <view class="button" bindtap="publish">{{mode==='local'?'＋ 写本机经验':'＋ 投稿到社区'}}</view>
   <button wx:if="{{mode!=='local'}}" disabled="{{busy}}" bindtap="reload">刷新</button>
 </view>
-<view class="muted">{{mode==='local'?'仅本机可见 · 切换到社区即可投稿':mode==='mine'?'最近 10 篇投稿 · 审核通过后公开':'最近 10 篇已审核经验 · 匿名展示'}}</view>
+<view class="muted">{{mode==='local'?'仅本机可见 · 切换到社区即可投稿':mode==='favorites'?'最近 10 次云收藏 · 仅自己可见':mode==='mine'?'最近 10 篇投稿 · 审核通过后公开':'最近 10 篇已审核经验 · 匿名展示'}}</view>
 <view wx:if="{{busy}}" class="card copy">正在加载…</view>
 <view wx:elif="{{error}}" class="card copy">{{error}}<button bindtap="reload">重试</button></view>
-<view wx:elif="{{!shownPosts.length}}" class="card copy">暂无相关经验，换个关键词或分享你的第一篇吧。</view><view wx:for="{{shownPosts}}" wx:key="id" class="card copy"><block wx:if="{{mode!=='local'}}">
+<view wx:elif="{{!shownPosts[0]}}" class="card copy">{{mode==='favorites'?'暂无匹配的收藏，去社区看看吧。':'暂无相关经验，换个关键词或分享你的第一篇吧。'}}</view><block wx:else><view wx:for="{{shownPosts}}" wx:key="id" class="card copy"><block wx:if="{{mode!=='local'}}">
   <view class="row"><text class="tag">{{item.category}} · {{item.commercial==='yes'?'商业合作':'非商业合作'}}</text><text class="muted">{{item.label}}</text></view>
   <view class="post-heading">{{item.title}}</view>
   <image wx:if="{{item.photo}}" mode="widthFix" class="post-image" src="data:image/jpeg;base64,{{item.photo}}"/>
@@ -16,5 +16,20 @@
   <view class="row"><text class="muted">{{item.own?'我':'爪边用户'}} · {{item.date}}{{item.usageDays?' · 使用 '+item.usageDays+' 天':''}}</text>
     <button wx:if="{{item.own}}" class="withdraw" data-id="{{item.id}}" bindtap="withdraw">删除</button>
   </view>
+  <block wx:if="{{item.status==='approved'}}">
+    <button class="discussion" data-id="{{item.id}}" bindtap="expand" disabled="{{working}}">{{expanded===item.id?'收起互动':'点赞 · 收藏 · 评论　›'}}</button>
+    <block wx:if="{{expanded===item.id && thread}}">
+      <view class="tools">
+        <button class="{{thread.liked?'on':''}}" disabled="{{working}}" data-action="like" bindtap="mark">{{thread.liked?'♥ 已赞':'♡ 点赞'}} {{thread.likes}}</button>
+        <button class="{{thread.saved?'on':''}}" disabled="{{working}}" data-action="favorite" bindtap="mark">{{thread.saved?'★ 已收藏':'☆ 收藏'}}</button>
+        <button disabled="{{working}}" data-action="report" bindtap="compose">举报</button>
+      </view>
+      <view class="row"><text class="muted">最新评论</text><button class="reply" disabled="{{working}}" data-action="comment" bindtap="compose">写评论</button></view>
+      <view wx:if="{{!thread.comments[0]}}" class="muted">还没有公开评论</view>
+      <view wx:for="{{thread.comments}}" wx:for-item="reply" wx:key="id" class="comment">
+        <view class="muted">{{reply.own?'我':'爪边用户'}} · {{reply.date}}</view>{{reply.text}}
+      </view>
+    </block>
+  </block>
 </block>
-<block wx:else><view data-id="{{item.id}}" bindtap="view"><view class="tag">{{item.category}} · {{item.commercial==='yes'?'商业合作':'非商业合作'}}</view><view class="section">{{item.title}}</view><view class="muted">{{item.own?'我 · 仅本机可见':item.author+' · 示例'}}</view><view class="tag">{{item.favorite?'♥ 已收藏':'♡ 查看详情与收藏'}}</view></view><view wx:if="{{item.own}}" class="row" style="margin-top:20rpx"><button size="mini" data-id="{{item.id}}" bindtap="edit">编辑经验</button><button size="mini" data-id="{{item.id}}" bindtap="remove">删除经验</button></view></block></view></view>
+<block wx:else><view data-id="{{item.id}}" bindtap="view"><view class="tag">{{item.category}} · {{item.commercial==='yes'?'商业合作':'非商业合作'}}</view><view class="section">{{item.title}}</view><view class="muted">{{item.own?'我 · 仅本机可见':item.author+' · 示例'}}</view><view class="tag">{{item.favorite?'♥ 已收藏':'♡ 查看详情与收藏'}}</view></view><view wx:if="{{item.own}}" class="row" style="margin-top:20rpx"><button size="mini" data-id="{{item.id}}" bindtap="edit">编辑经验</button><button size="mini" data-id="{{item.id}}" bindtap="remove">删除经验</button></view></block></view></block></view>

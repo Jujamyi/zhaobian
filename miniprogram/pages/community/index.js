@@ -2,7 +2,7 @@ const request=require('../../shared/community-client');
 const M=require('../../shared/model'),C=require('../../shared/community');
 const store=C.createStore({getItem:k=>wx.getStorageSync(k),setItem:(k,v)=>wx.setStorageSync(k,v)},M.posts);
 Page({
- data:{admin:false,mode:'local',busy:false,tabs:[{id:'local',title:'本机'},{id:'feed',title:'社区'},{id:'mine',title:'我的投稿'}],shownPosts:[],category:'全部',query:'',categories:['全部',...C.categories],error:''},
+ data:{expanded:'',working:false,thread:null,admin:false,mode:'local',busy:false,tabs:[{id:'local',title:'本机'},{id:'feed',title:'社区'},{id:'favorites',title:'云收藏'},{id:'mine',title:'我的投稿'}],shownPosts:[],category:'全部',query:'',categories:['全部',...C.categories],error:''},
  onShow(){return this.reload();},
  onHide(){this.ticket=null;},
  switchMode(e){
@@ -13,6 +13,7 @@ Page({
    const ticket=this.ticket={};
    const mode=this.data.mode;
    this.posts=[];
+   this.setData({expanded:'',working:false,thread:null});
    this.setData({admin:false,busy:mode!=='local',error:'',shownPosts:[]});
    if(mode==='local')return this.renderPosts();
    try{
@@ -34,6 +35,61 @@ Page({
  },
  search(e){this.setData({query:e.detail.value});if(!this.data.busy&&!this.data.error)this.renderPosts();},
  filter(e){this.setData({category:e.currentTarget.dataset.value});if(!this.data.busy&&!this.data.error)this.renderPosts();},
+ async expand(e){
+   if(this.data.working)return;
+   const id=e.currentTarget.dataset.id;
+   if(this.data.expanded===id){this.setData({expanded:'',thread:null});return;}
+   this.setData({expanded:id,thread:null});
+   return this.interact('thread');
+ },
+ mark(e){
+   const action=e.currentTarget.dataset.action;
+   const thread=this.data.thread;
+   if(!thread||this.data.working)return;
+   return this.interact(action,{enabled:!(action==='like'?thread.liked:thread.saved)});
+ },
+ compose(e){
+   if(this.data.working)return;
+   const action=e.currentTarget.dataset.action;
+   const report=action==='report',id=this.data.expanded;
+   wx.showModal({
+     editable:true,title:report?'举报这篇经验':'写下评论',
+     placeholderText:report?'请说明原因，仅管理员可见':'审核通过后公开，最多 300 字',
+     confirmText:report?'提交举报':'提交审核',
+     success:r=>{
+       if(!r.confirm||this.data.expanded!==id)return;
+       const text=(r.content||'').trim();
+       if(!text||Array.from(text).length>300)return wx.showToast({title:'请填写 1 至 300 字',icon:'none'});
+       if(!this.draft||this.draft.id!==id||this.draft.text!==text||this.draft.action!==action)
+         this.draft={id,text,action,requestId:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)};
+       return this.interact(action,{text,requestId:this.draft.requestId});
+     }
+   });
+ },
+ async interact(action,params={}){
+   const id=this.data.expanded,ticket=this.ticket;
+   if(!id||this.data.working)return;
+   this.setData({working:true});
+   try{
+     if(action!=='thread'){
+       await request(action,{id,...params});
+       if(this.ticket!==ticket)return;
+       if(action==='comment'||action==='report'){
+         this.draft=null;
+         wx.showToast({title:action==='comment'?'评论已提交审核':'举报已提交',icon:'none'});
+         return;
+       }
+       if(action==='favorite'&&!params.enabled&&this.data.mode==='favorites')return this.reload();
+     }
+     const thread=await request('thread',{id});
+     if(this.ticket===ticket)this.setData({thread});
+   }catch(error){
+     if(this.ticket===ticket){
+       if(!this.data.thread)this.setData({expanded:''});
+       wx.showToast({title:error.message,icon:'none'});
+     }
+   }finally{if(this.ticket===ticket)this.setData({working:false});}
+ },
  review(){
    if(this.data.admin&&this.data.mode==='mine')wx.navigateTo({url:'/pages/community-review/index'});
  },

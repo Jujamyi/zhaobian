@@ -1,26 +1,36 @@
 <view class="page review">
   <view class="row">
-    <view class="heading">投稿管理</view>
+    <view class="heading">社区管理</view>
     <button class="refresh" disabled="{{busy}}" bindtap="load">刷新</button>
   </view>
   <view class="tabs">
+    <button class="{{scope==='post'?'chosen':''}}" data-scope="post" bindtap="switchScope">投稿</button>
+    <button class="{{scope==='comment'?'chosen':''}}" data-scope="comment" bindtap="switchScope">待审评论</button>
+    <button class="{{scope==='report'?'chosen':''}}" data-scope="report" bindtap="switchScope">举报处理</button>
+  </view>
+  <view wx:if="{{scope==='post'}}" class="tabs">
     <button wx:for="{{tabs}}" wx:key="id" class="{{status===item.id?'chosen':''}}" disabled="{{busy}}" data-id="{{item.id}}" bindtap="select">{{item.title}}</button>
   </view>
-  <view wx:if="{{busy && !posts[0]}}" class="blank">正在加载投稿…</view>
+  <view wx:if="{{busy && !posts[0]}}" class="blank">正在加载…</view>
   <view wx:elif="{{error}}" class="blank">{{error}}</view>
-  <view wx:elif="{{!posts[0]}}" class="blank">{{status==='pending'?'所有投稿都已处理':'这个分类暂时没有投稿'}}</view>
+  <view wx:elif="{{!posts[0]}}" class="blank">{{status==='pending'?'暂无待处理内容':'这个分类暂时没有投稿'}}</view>
   <block wx:else>
   <view wx:for="{{posts}}" wx:key="id" class="card copy">
     <view class="row"><text class="category">{{item.category}}</text><text class="muted">{{item.date}}</text></view>
     <view class="headline">{{item.title}}</view>
-    <view class="disclosure">{{item.commercial==='yes'?'商业合作':'非商业合作'}}{{item.usageDays?' · 使用 '+item.usageDays+' 天':''}}</view>
+    <view wx:if="{{scope==='post'}}" class="disclosure">{{item.commercial==='yes'?'商业合作':'非商业合作'}}{{item.usageDays?' · 使用 '+item.usageDays+' 天':''}}</view>
     <image wx:if="{{item.photo}}" mode="widthFix" class="photo" src="data:image/jpeg;base64,{{item.photo}}" data-id="{{item.id}}" bindload="photoLoaded" binderror="photoError"/>
-    <view class="body">{{item.text}}</view>
+    <view wx:if="{{item.original}}" class="feedback">原帖 · {{item.original}}</view>
+    <view class="body">{{scope==='report'?'举报原因 · ':scope==='comment'?'评论 · ':''}}{{item.text}}</view>
     <view class="feedback" wx:if="{{item.reason}}">审核反馈 · {{item.reason}}</view>
     <view wx:if="{{item.photoFailed}}" class="feedback">照片加载失败，请刷新并核对后再通过。</view>
-    <view wx:if="{{status==='pending'}}" class="buttons">
+    <view wx:if="{{scope==='report'}}" class="buttons">
+      <button disabled="{{busy}}" data-id="{{item.id}}" data-decision="dismissed" bindtap="decide">忽略举报</button>
+      <button wx:if="{{!item.missing}}" class="approve" disabled="{{busy}}" data-id="{{item.id}}" data-decision="hidden" bindtap="decide">下架原帖</button>
+    </view>
+    <view wx:elif="{{status==='pending'}}" class="buttons">
       <button disabled="{{busy}}" data-id="{{item.id}}" data-decision="rejected" bindtap="decide">驳回</button>
-      <button class="approve" disabled="{{busy||item.photoFailed||(item.photo && !item.photoReady)}}" data-id="{{item.id}}" data-decision="approved" bindtap="decide">通过并公开</button>
+      <button class="approve" disabled="{{busy||item.missing||item.photoFailed||(item.photo && !item.photoReady)}}" data-id="{{item.id}}" data-decision="approved" bindtap="decide">通过并公开</button>
     </view>
     <button wx:elif="{{status==='approved'}}" disabled="{{busy}}" data-id="{{item.id}}" data-decision="hidden" bindtap="decide">下架</button>
   </view>

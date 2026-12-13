@@ -9,6 +9,12 @@ function fixture(){
   const repo={
     async add(row){if(docs.has(row._id))throw Error('duplicate');docs.set(row._id,row);},
     async find(q,offset=0,limit=10){return Array.from(docs.values()).filter(row=>match(row,q)).slice(offset,offset+limit);},
+    async count(q){return Array.from(docs.values()).filter(row=>match(row,q)).length;},
+    async hideReported(report,post,change){
+      if(![post,report].every(q=>match(docs.get(q._id),q)))return false;
+      for(const q of [post,report])Object.assign(docs.get(q._id),change);
+      return true;
+    },
     async review(q,change){
       const row=docs.get(q._id);
       if(!match(row,q))return false;
@@ -152,4 +158,96 @@ test('review page keeps private rows off screen on exit and requires confirmatio
   assert.equal(calls,1);
   page.onHide();
   assert.equal(page.data.posts.length,0);
+});
+
+async function published(){
+  const f=fixture();
+  const {id}=await f.a(submit);
+  f.admins.push((await f.moderator({action:'mine'})).accountId);
+  const {createdAt}=f.docs.get(id);
+  assert.equal((await f.moderator({action:'moderate',id,decision:'approved',createdAt})).ok,true);
+  return {...f,id};
+}
+test('likes are idempotent, favorites private, and hidden posts no longer accessible',async()=>{
+  const {a,b,id,moderator,docs}=await published();
+  for(const action of ['like','favorite']){
+    for(let i=0;i<2;i++)assert.ok((await b({action,id,enabled:true})).ok);
+  }
+  const result=await a({action:'thread',id});
+  assert.equal(result.likes,1);
+  assert.equal(result.liked,false);
+  assert.equal((await a({action:'favorites'})).posts.length,0);
+  assert.equal((await b({action:'favorites'})).posts[0].id,id);
+  await b({action:'like',id,enabled:false});
+  assert.equal((await b({action:'thread',id})).likes,0);
+  await moderator({action:'moderate',decision:'hidden',id,reason:'测试',createdAt:docs.get(id).createdAt});
+  assert.equal((await b({action:'favorites'})).posts.length,0);
+  assert.equal((await b({action:'thread',id})).ok,false);
+  assert.equal((await a({action:'like',id,enabled:true})).ok,false);
+});
+test('comments require review and duplicates cannot bypass moderation',async()=>{
+  const {a,b,id,moderator}=await published();
+  const input={action:'comment',id,text:'体会',requestId:'comment-0001',status:'approved'};
+  assert.equal((await b({...input,text:' '.repeat(3)})).ok,false);
+  assert.equal((await b({...input,text:'x'.repeat(301)})).ok,false);
+  await b(input);await b(input);
+  assert.deepEqual((await a({action:'thread',id})).comments,[]);
+  const q={action:'queue',scope:'comment'};
+  assert.equal((await b(q)).ok,false);
+  const {posts}=await moderator(q);
+  assert.equal(posts.length,1);
+  const cmd={action:'resolve',scope:'comment',id:posts[0].id,decision:'approved'};
+  assert.equal((await a(cmd)).ok,false);
+  assert.equal((await moderator(cmd)).ok,true);
+  assert.equal((await moderator(cmd)).ok,false);
+  const [comment]=(await a({action:'thread',id})).comments;
+  assert.equal(comment.text,'体会');
+  assert.equal(comment.own,false);
+  assert.equal(comment.owner,undefined);
+  assert.equal((await b({action:'thread',id})).comments[0].own,true);
+});
+test('reports are private and resolution only applies to the reported post',async()=>{
+  const {a,b,id,moderator}=await published();
+  const report={action:'report',id,text:'举报说明'};
+  assert.ok((await b(report)).ok);
+  assert.equal((await b(report)).ok,false);
+  assert.ok(!JSON.stringify(await a({action:'mine'})).includes(report.text));
+  const q={action:'queue',scope:'report'};
+  assert.equal((await a(q)).ok,false);
+  const [row]=(await moderator(q)).posts;
+  assert.equal(row.text,report.text);
+  const cmd={action:'resolve',scope:'report',id:row.id,decision:'hidden',reason:'披露不完整'};
+  assert.equal((await moderator({...cmd,scope:'comment'})).ok,false);
+  assert.ok((await moderator(cmd)).ok);
+  assert.equal((await moderator(q)).posts.length,0);
+  assert.equal((await a({action:'feed'})).posts.length,0);
+  assert.equal((await a({action:'mine'})).posts[0].reason,cmd.reason);
+});
+
+test('cloud interaction controls reload counts and remove a saved post without affecting local favorites',async()=>{
+  const vm=require('node:vm'),fs=require('node:fs');
+  const {b,id}=await published();
+  let page;
+  const request=async(action,params)=>b({action,...params});
+  const modules={
+    '../../shared/community-client':request,
+    '../../shared/community':require('../miniprogram/shared/community'),
+    '../../shared/model':require('../miniprogram/shared/model')
+  };
+  vm.runInNewContext(fs.readFileSync('miniprogram/pages/community/index.js','utf8'),{
+    Page:p=>page=p,require:name=>modules[name],wx:{showToast:()=>assert.fail('unexpected error')}
+  });
+  page.setData=d=>Object.assign(page.data,d);
+  const tap=dataset=>({currentTarget:{dataset}});
+  await page.switchMode(tap({mode:'feed'}));
+  await page.expand(tap({id}));
+  await page.mark(tap({action:'like'}));
+  assert.equal(page.data.thread.likes,1);
+  await page.mark(tap({action:'favorite'}));
+  await page.switchMode(tap({mode:'favorites'}));
+  assert.equal(page.data.shownPosts[0].id,id);
+  await page.expand(tap({id}));
+  await page.mark(tap({action:'favorite'}));
+  assert.equal(page.data.shownPosts.length,0);
+  assert.equal(page.data.working,false);
 });

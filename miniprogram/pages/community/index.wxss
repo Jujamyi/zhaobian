@@ -9,3 +9,11 @@ button::after{border:none}
 .post-image{width:100%;border-radius:18rpx}
 .withdraw{color:#9a5037}
 .review-link,.feedback{background:#eee9da;color:#745032;border-radius:22rpx;margin:20rpx 0;padding:18rpx 24rpx;font-size:26rpx;line-height:1.6;word-break:break-all}
+
+.modes button{padding:0 4rpx;white-space:nowrap;font-size:25rpx}
+.discussion,.tools button,.reply{font-size:25rpx;color:#36594b;border-radius:26rpx;line-height:76rpx;background:#edf2e9;margin:12rpx 0;padding:0 16rpx}
+.tools{display:flex;gap:10rpx}
+.tools button{flex:1;padding:0 4rpx}
+.tools button:last-child{background:transparent;color:#886858;flex:.65}
+.tools .on,.reply{background:#295446;color:white}
+.comment{border-top:1rpx solid #eee;padding:14rpx 0;white-space:pre-wrap;word-break:break-all;line-height:1.7}

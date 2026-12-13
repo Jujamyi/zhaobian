@@ -1,3 +1,4 @@
+const interact=require('./interactions');
 const crypto=require('crypto');
 const {validate}=require('./community');
 const hash=s=>crypto.createHash('sha256').update(s).digest('hex');
@@ -23,6 +24,9 @@ function createService(repo,identity,admins=[]){
     const admin=admins.includes(reviewer);
     const mine=event.action==='mine';
     try{
+      if(['favorites','thread','like','favorite','comment','report','queue','resolve'].includes(event.action)){
+        return await interact(repo,event,{owner,reviewer,admin,kind,expose});
+      }
       if(event.action==='reviewList'||event.action==='moderate'){
         if(!admin)return {ok:false,message:'仅社区管理员可审核'};
         if(event.action==='reviewList'){
