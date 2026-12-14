@@ -24,3 +24,7 @@
 .dist{white-space:nowrap;font-size:24rpx}
 .auto-box{margin-bottom:28rpx}
 .auto-box switch{transform:scale(.85);transform-origin:right center}
+.showcase .query{margin-top:24rpx}
+.showcase .filters{font-size:25rpx;padding:26rpx 0 12rpx}
+.showcase .place{margin:16rpx 0}
+.showcase .realmap{height:490rpx}

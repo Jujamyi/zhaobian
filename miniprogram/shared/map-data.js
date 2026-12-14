@@ -23,7 +23,9 @@
     const rad=lat*pi/180,sin=Math.sin(rad),magic=1-0.00669342162296594323*sin*sin,sqrt=Math.sqrt(magic),a=6378245;
     return {latitude:lat+dy*180/((a*(1-0.00669342162296594323))/(magic*sqrt)*pi),longitude:lng+dx*180/(a/sqrt*Math.cos(rad)*pi)};
   }
-  function location(id){const refs={'a-hospital':[0,800,40],'a-shop':[0,1200,100],'a-market':[0,3600,220],'a-shop-far':[0,7200,300],'b-hospital':[1,600,45],'b-shop':[1,2400,130]};const ref=refs[id];if(!ref)throw new Error('示例点位不存在');return point(...ref);}
+  function location(id){const refs={'a-hospital':[0,800,40],'a-shop':[0,1200,100],'a-market':[0,3600,220],'a-shop-far':[0,7200,300],'b-hospital':[1,600,45],'b-shop':[1,2400,130],
+    'a-night':[0,2100,320],'a-fair':[0,4600,165],'b-market':[1,950,245],
+    'b-night':[1,1800,325],'b-supply':[1,4100,190],'b-fair':[1,6500,75]};const ref=refs[id];if(!ref)throw new Error('示例点位不存在');return point(...ref);}
   function nativeModel(stores,cityIndex){
     const c=toGCJ02(center(cityIndex));
     const markers=stores.map((s,i)=>({id:i+1,...toGCJ02(location(s.id)),width:28,height:36,iconPath:'/assets/map-pin.png',callout:{content:s.name+'（示例）',display:'ALWAYS',padding:6,borderRadius:6,fontSize:11}}));

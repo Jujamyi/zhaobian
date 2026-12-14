@@ -7,7 +7,7 @@ const query = {...origin, radius:3000, keyword:'宠物医院'};
 const shop = {...origin, latitude:30.01, name:'小店', address:'地址'};
 const event = dataset => ({currentTarget:{dataset}});
 
-function loadPage(t, api) {
+function loadPage(t, api, live=true) {
   let page;
   global.wx = api;
   global.Page = p => {page = p;};
@@ -16,8 +16,9 @@ function loadPage(t, api) {
   require(file);
   t.after(()=>{delete global.wx;delete global.Page;delete require.cache[file];});
   page.setData = data => Object.assign(page.data,data);
-  page.onLoad();
+  if(page.onLoad)page.onLoad();
   page.onShow();
+  if(live)page.switchMode(event({mode:"live"}));
   return page;
 }
 
@@ -151,4 +152,20 @@ test('automatic search stops on denial and can use a manually chosen center',asy
   await Promise.resolve();
   assert.equal(calls,1);
   assert.match(p.data.notice,/暂未配置/);
+});
+
+test('competition opens locally even with a saved live preference',t=>{
+  let calls=0;
+  const p=loadPage(t,{
+    getStorageSync(key){return key==='zhaobian.nearby.auto.v1'?true:'';},
+    getLocation(){calls++;},cloud:{init(){calls++;}}
+  },false);
+  assert.equal(p.data.demo,true);
+  assert.equal(p.data.markers.length,5);
+  p.field({currentTarget:{dataset:{field:'cityIndex'}},detail:{value:1}});
+  p.category(event({value:'猫狗市场'}));
+  assert.equal(p.data.stores[0].id,'b-market');
+  assert.equal(calls,0);
+  p.switchMode(event({mode:'live'}));
+  assert.equal(calls,1);
 });
