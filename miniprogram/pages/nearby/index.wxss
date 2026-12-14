@@ -22,3 +22,5 @@
 .feedback{background:#f2e9d9;padding:22rpx;margin:18rpx 0;border-radius:24rpx;line-height:1.7}
 .actions{margin-top:20rpx;font-size:25rpx}
 .dist{white-space:nowrap;font-size:24rpx}
+.auto-box{margin-bottom:28rpx}
+.auto-box switch{transform:scale(.85);transform-origin:right center}

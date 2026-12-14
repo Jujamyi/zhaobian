@@ -9,6 +9,14 @@
 <view wx:else class="page live">
   <view class="kicker">GOOD CARE, CLOSE BY</view>
   <view class="title">好的照顾，就在附近。</view>
+  <view class="auto-box">
+    <view class="near-row">
+      <view class="strong">打开附近时自动搜店</view>
+      <switch checked="{{auto}}" color="#427363" bindchange="toggleAuto"/>
+    </view>
+    <view class="hint">开启后立即搜索，下次启动进入附近时自动定位，默认查找 5 公里内的宠物医院。更换中心或范围会重新搜索。</view>
+    <view class="hint">搜索时将中心坐标、范围和关键词发送给腾讯位置服务。本机仅记住开关。</view>
+  </view>
   <view class="locator">
     <view class="caption">搜索中心</view>
     <view class="where">{{originLabel || '从哪里开始找？'}}</view>
@@ -22,16 +30,16 @@
     <view><view class="strong">微信地图搜店</view><view class="hint">搜索并选中地点，返回查看距离和导航</view></view>
     <text>＋</text>
   </view>
-  <view class="near-row"><view class="strong">自动搜索</view><text class="hint">直线范围</text></view>
+  <view class="near-row"><view class="strong">搜索附近</view><text class="hint">直线范围</text></view>
   <view class="near-row radii">
     <view wx:for="{{ranges}}" wx:key="*this" class="pill {{index===range?'dark':''}}" data-value="{{index}}" bindtap="setRadius">{{item}} 公里</view>
   </view>
   <view class="near-row query">
-    <input placeholder="搜索门店或服务" maxlength="40" confirm-type="search" value="{{term}}" bindinput="input" bindconfirm="searchPlaces"/>
+    <input disabled="{{busy}}" placeholder="搜索门店或服务" maxlength="40" confirm-type="search" value="{{term}}" bindinput="input" bindconfirm="searchPlaces"/>
     <view class="pill dark" bindtap="searchPlaces">搜索</view>
   </view>
   <view class="near-row types"><view wx:for="{{terms}}" wx:key="*this" data-term="{{item}}" bindtap="searchPlaces">{{item}}</view></view>
-  <view class="hint">位置仅在本页使用。点击搜索或分类后，搜索中心和关键词将通过云函数发送给腾讯位置服务。</view>
+
   <view wx:if="{{busy || notice}}" class="feedback">{{busy?'正在处理…':notice}}<view wx:if="{{denied}}" bindtap="settings">打开授权设置 ›</view></view>
   <view wx:if="{{rows.length}}" class="hint">{{origin?"按直线距离排列":"设置搜索中心可查看直线距离"}} · 地点未经平台核验，请提前确认营业情况和资质。</view>
   <view wx:for="{{rows}}" wx:key="index" id="place-{{index}}" class="place">

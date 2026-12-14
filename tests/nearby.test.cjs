@@ -102,3 +102,53 @@ test('manual pin survives successful searches without duplicate markers', async 
   assert.equal(p.data.rows[1].manual,true);
   assert.equal(p.data.pins.length,3);
 });
+
+test('opted-in cold start searches once, radius and center refresh without extra location requests',async t=>{
+  const calls=[];
+  let locations=0;
+  const p=loadPage(t,{
+    getStorageSync(){return true;},
+    getLocation(o){locations++;o.success(origin);},
+    cloud:{init(){},async callFunction({data}){calls.push(data);return {result:{ok:true,places:[shop]}};}}
+  });
+  await Promise.resolve();
+  p.onShow();
+  assert.deepEqual(calls,[{...query,radius:5000}]);
+  await p.setRadius(event({value:1}));
+  assert.deepEqual(calls[1],query);
+  await p.setCenter(shop,'自选中心');
+  assert.equal(calls[2].latitude,shop.latitude);
+  assert.equal(locations,1);
+});
+
+test('switch stores only preference and ignores location after opt-out',t=>{
+  const saved=[];
+  let success;
+  const p=loadPage(t,{
+    setStorageSync(key,value){saved.push([key,value]);},
+    getLocation(o){success=o.success;}
+  });
+  assert.equal(success,undefined);
+  p.toggleAuto({detail:{value:true}});
+  p.toggleAuto({detail:{value:false}});
+  success(origin);
+  assert.equal(p.data.busy,false);
+  assert.equal(p.data.origin,null);
+  assert.deepEqual(saved,[['zhaobian.nearby.auto.v1',true],['zhaobian.nearby.auto.v1',false]]);
+});
+
+test('automatic search stops on denial and can use a manually chosen center',async t=>{
+  let calls=0;
+  const p=loadPage(t,{
+    getStorageSync(){return true;},
+    getLocation(o){o.fail({errMsg:'auth deny'});},
+    chooseLocation(o){o.success(origin);},
+    cloud:{init(){},async callFunction(){calls++;return {result:{ok:false,code:'CONFIG'}};}}
+  });
+  assert.equal(p.data.denied,true);
+  assert.equal(calls,0);
+  p.choose(event({start:'yes'}));
+  await Promise.resolve();
+  assert.equal(calls,1);
+  assert.match(p.data.notice,/暂未配置/);
+});

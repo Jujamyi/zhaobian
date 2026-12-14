@@ -2,9 +2,32 @@ const D=require('../../shared/directory'),MapData=require('../../shared/map-data
 const favorites=D.createFavorites({getItem:k=>wx.getStorageSync(k),setItem:(k,v)=>wx.setStorageSync(k,v)});
 const nearby=require('../../shared/nearby');
 const env=require('../../shared/cloud-config').envId;
+const autoKey='zhaobian.nearby.auto.v1';
 Page({
- onLoad(){this.alive=true;},
- onUnload(){this.alive=false;this.task=null;},
+ onLoad(){
+   let auto=false;
+   try{auto=wx.getStorageSync(autoKey)===true;}catch{}
+   if(auto){
+     this.setData({auto:true});
+     this.locate();
+   }
+ },
+ onUnload(){this.task=null;},
+ toggleAuto(e){
+   const auto=e.detail.value;
+   try{wx.setStorageSync(autoKey,auto);}catch{
+     this.setData({auto:this.data.auto,notice:'无法保存偏好，请检查本机存储。'});
+     return;
+   }
+   this.task=null;
+   this.setData({auto,busy:false,notice:''});
+   if(!auto)return;
+   if(!this.data.origin)return this.locate();
+   return this.refreshPlaces();
+ },
+ refreshPlaces(){
+   return this.searchPlaces({currentTarget:{dataset:{term:this.data.term.trim()||this.data.terms[0]}}});
+ },
  switchMode(e){
    const demo=e.currentTarget.dataset.mode==='demo';
    if(demo===this.data.demo)return;
@@ -13,7 +36,16 @@ Page({
    this.onShow();
  },
  input(e){this.setData({term:e.detail.value});},
- setRadius(e){this.setData({range:Number(e.currentTarget.dataset.value)});},
+ setRadius(e){
+   const range=Number(e.currentTarget.dataset.value);
+   if(this.data.busy||range===this.data.range)return;
+   this.setData({range});
+   if(this.data.auto&&this.data.origin)return this.refreshPlaces();
+ },
+ locateForSearch(){
+   if(this.data.auto)return this.locate();
+   this.setData({notice:'请先定位或选择搜索中心，也可以直接用微信地图搜店。'});
+ },
  locate(){
    if(this.data.busy)return;
    const task=this.task={};
@@ -37,6 +69,7 @@ Page({
    const origin=nearby.point(p);
    const manual=this.data.rows.filter(row=>row.manual);
    this.setData({origin,originLabel:label,notice:'',busy:false,denied:false,...nearby.model(origin,manual)});
+   if(this.data.auto)return this.refreshPlaces();
  },
  choose(e){
    if(this.data.busy)return;
@@ -60,7 +93,7 @@ Page({
    const keyword=String(e.currentTarget.dataset.term||this.data.term).trim();
    if(!keyword)return this.setData({notice:'请输入关键词或选择下方分类。'});
    this.setData({term:keyword});
-   if(!this.data.origin)return this.setData({notice:'请先定位或选择搜索中心，也可以直接用微信地图搜店。'});
+   if(!this.data.origin)return this.locateForSearch();
    const task=this.task={};
    this.setData({busy:true,notice:'',...nearby.model(this.data.origin,this.data.rows.filter(row=>row.manual))});
    try{
@@ -90,7 +123,7 @@ Page({
    const row=this.data.rows[e.currentTarget.dataset.index];
    if(row)wx.setClipboardData({data:row.address||row.name});
  },
- data:{demo:false,busy:false,denied:false,origin:null,center:null,rows:[],pins:[],points:[],term:'',notice:'',
+ data:{auto:false,demo:false,busy:false,denied:false,origin:null,center:null,rows:[],pins:[],points:[],term:'',notice:'',
    terms:['宠物医院','宠物用品','宠物市场'],ranges:[1,3,5,10],range:2,cities:D.cities,cityIndex:0,category:'全部',categories:D.categories,radiusIndex:2,radii:['1公里','3公里','5公里','10公里','不限距离'],sortIndex:0,sorts:['演示距离由近到远','名称排序'],keyword:'',favoritesOnly:false,stores:[],error:''},
  onShow(){if(!this.data.demo)return;try{const s=this.data;const stores=D.query({city:D.cities[Number(s.cityIndex)],category:s.category,radius:[1,3,5,10,0][Number(s.radiusIndex)],sort:['distance','name'][Number(s.sortIndex)],keyword:s.keyword,favoritesOnly:s.favoritesOnly,favoriteIds:favorites.list()});this.setData({stores,...MapData.nativeModel(stores,Number(s.cityIndex)),error:''});}catch(error){this.setData({stores:[],error:error.message});}},
  field(e){this.setData({[e.currentTarget.dataset.field]:e.detail.value});this.onShow();},
