@@ -74,3 +74,65 @@ test('both planets register the same garden with motion and visibility controls'
     assert.match(fs.readFileSync(root+'.wxml','utf8'),/<star-garden .*paused="{{!motion \|\| !sceneVisible}}"/);
   }
 });
+
+test('rest lasts until the pet is woken; quiet gardening preserves sleep',()=>{
+  const g=garden();
+  g.react(tap('sleep'));
+  assert.equal(g.data.sleeping,true);
+  assert.equal(g.pending(),null);
+  for(const action of ['plant','star']){
+    g.react(tap(action));
+    assert.equal(g.data.sleeping,true);
+    g.pending()();
+    assert.equal(g.data.sleeping,true);
+  }
+  g.react(tap('pat'));
+  assert.equal(g.data.sleeping,false);
+  g.react(tap('sleep'));
+  g.react(tap('sleep'));
+  assert.equal(g.data.sleeping,false);
+});
+
+test('play and feeding wake a pet and stop on sleep, pause or detach',()=>{
+  const g=garden();
+  for(const action of ['feed','play']){
+    g.react(tap('sleep'));
+    g.react(tap(action));
+    assert.equal(g.data.sleeping,false);
+    assert.equal(g.data.action,action);
+    g.react(tap('sleep'));
+    assert.equal(g.pending(),null);
+    assert.equal(g.data.action,'');
+    g.react(tap(action));
+    g.pause();
+    assert.equal(g.pending(),null);
+  }
+  g.react(tap('play'));
+  g.detach();
+  assert.equal(g.pending(),null);
+});
+
+test('flower beds are bounded, per companion and confined to the open garden',()=>{
+  const g=garden();
+  for(let n=1;n<=7;n++){
+    g.react(tap('plant'));
+    g.react(tap('plant'));
+    assert.equal(g.data.flowers.length,Math.min(n,6));
+    if(n===7)assert.match(g.data.message,/开满/);
+    g.pending()();
+  }
+  g.react(tap('sleep'));
+  g.nextFriend();
+  assert.equal(g.data.sleeping,false);
+  assert.equal(g.data.flowers.length,0);
+  g.react(tap('plant'));
+  g.nextFriend();
+  assert.equal(g.data.flowers.length,6);
+  g.nextFriend();
+  assert.equal(g.data.flowers.length,1);
+  g.load([{id:'m1',petId:'p1'}],[{id:'p1',name:'小满',species:'cat'}]);
+  assert.equal(g.data.flowers.length,0);
+  g.load([],[]);
+  assert.equal(g.data.flowers.length,6);
+  assert.equal(garden().data.flowers.length,0);
+});

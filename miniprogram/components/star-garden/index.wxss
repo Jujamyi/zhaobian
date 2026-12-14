@@ -1,4 +1,4 @@
-.garden{position:relative;overflow:hidden;height:660rpx;border-radius:42rpx;background:linear-gradient(#153c40,#41726c 48%,#c2ce9e 78%);color:#fff8dc;margin-bottom:24rpx}
+.garden{position:relative;overflow:hidden;height:708rpx;border-radius:42rpx;background:linear-gradient(#153c40,#41726c 48%,#c2ce9e 78%);color:#fff8dc;margin-bottom:24rpx}
 .night{background:linear-gradient(#172244,#414f80 48%,#bdb6d8 78%)}
 .dusk{background:linear-gradient(#543d5a,#b57876 48%,#f9c899 78%)}
 .garden view,.garden button{position:absolute;box-sizing:border-box}
@@ -19,7 +19,7 @@ button::after{border:none}
 .dusk .ridge{background:#985e60}
 .dusk .hill{background:linear-gradient(#a97669,#482f47 34%)}
 .grass{left:7%;top:408rpx;font-size:28rpx;color:#f3da9b;white-space:nowrap}
-.garden .animal{left:50%;margin-left:-145rpx;top:160rpx;width:290rpx;height:290rpx;overflow:visible}
+.garden .animal{left:50%;margin-left:-145rpx;top:0;width:290rpx;height:290rpx;overflow:visible}
 .shadow{bottom:0;left:24rpx;width:252rpx;height:36rpx;background:#182e343d;border-radius:50%}
 .tail{bottom:19rpx;left:177rpx;width:99rpx;height:92rpx;border:26rpx solid #f4b875;border-top-color:transparent;border-left-color:transparent;border-radius:48%;transform-origin:15% 85%;animation:sway 2.8s ease-in-out infinite alternate}
 .dog .tail{border-color:#ae673d;border-left-color:transparent;border-top-color:transparent}
@@ -43,15 +43,15 @@ button::after{border:none}
 .mouth{color:#694138;top:6rpx;left:0;width:100%;font-size:30rpx}
 .paw{width:52rpx;height:37rpx;border-radius:50%;bottom:10rpx;background:#fff1ce}
 .paw.left{left:75rpx}.paw.right{right:75rpx}
-.spark{left:60%;top:145rpx;font-size:60rpx;color:#fff3ac;text-shadow:0 0 18rpx #ffe483;animation:rise 2.4s ease-out both}
+.spark{left:65%;top:-12rpx;font-size:60rpx;color:#fff3ac;text-shadow:0 0 18rpx #ffe483;animation:rise 2.4s ease-out both}
 .pat .spark{color:#ffbeb0}
 .pat .face{animation:nuzzle .8s ease-in-out 3}
 .pat .tail{animation-duration:.26s}
 .pat .eye{transform:scaleY(.18);animation:none}
 .star .face{animation:nuzzle 1.2s ease-in-out 2}
 .still .face,.still .tail,.still .eye,.still .spark,.still .starfield{animation:none}
-.words{width:100%;text-align:center;top:480rpx;font-size:25rpx;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;padding:0 22rpx}
-.garden .actions{display:flex;gap:20rpx;bottom:34rpx;left:6%;width:88%}
+.words{width:100%;text-align:center;top:500rpx;font-size:25rpx;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;padding:0 22rpx}
+.garden .actions{display:flex;gap:10rpx;bottom:78rpx;left:4%;width:92%}
 .actions button{position:relative;flex:1;padding:20rpx 0;background:#ffffff1e;border-radius:56rpx;border:1rpx solid #fff8dc77}
 .actions button:last-child{background:#f7e9b8;color:#30483e}
 @keyframes breathe{50%{transform:translateY(6rpx) rotate(2deg)}}
@@ -65,3 +65,35 @@ button::after{border:none}
 .mist::before,.mist::after{content:'';position:absolute;background:#f8f6df;border-radius:50%}
 .mist::before{width:69rpx;height:69rpx;left:28rpx;bottom:0}
 .mist::after{width:52rpx;height:52rpx;right:22rpx;bottom:0}
+
+.walker{width:290rpx;height:290rpx;left:50%;margin-left:-145rpx;top:160rpx;animation:ramble 18s ease-in-out infinite}
+.garden-note{bottom:26rpx;width:100%;text-align:center;font-size:21rpx;color:#f8f2d6cc}
+.bloom{margin-left:-23rpx;font-size:48rpx;line-height:1;transform-origin:50% 100%;animation:grow .7s ease-out both}
+.stem{height:26rpx;width:5rpx;left:50%;top:34rpx;background:#a8c382;border-radius:6rpx}
+.stem::after{content:'';position:absolute;left:3rpx;top:6rpx;width:18rpx;height:12rpx;background:#bad293;border-radius:100% 0}
+.bloom text{position:relative}
+.paw{animation:stride 9s linear infinite}
+.paw.right{animation-delay:-.32s}
+.pat .walker,.feed .walker,.play .walker,.sleeping .walker,.star .walker,.plant .walker,
+.pat .paw,.feed .paw,.play .paw,.sleeping .paw,.star .paw,.plant .paw{animation-play-state:paused}
+.dream{white-space:nowrap;left:78%;top:0;font-size:36rpx;letter-spacing:6rpx;font-weight:bold;animation:dream 2.4s ease-in-out infinite}
+.sleeping .face{top:84rpx;transform:rotate(-9deg);animation:doze 3s ease-in-out infinite}
+.sleeping .eye{animation:none;transform:scaleY(.15)}
+.sleeping .tail{animation:none;transform:rotate(20deg)}
+.sleeping .body{height:94rpx;width:192rpx;left:48rpx}
+.dish{bottom:-8rpx;left:90rpx;width:110rpx;height:42rpx;background:#d57560;border-radius:6rpx 6rpx 40rpx 40rpx;border-top:8rpx solid #ffbb97}
+.dish view{width:80rpx;height:20rpx;border-radius:50% 50% 0 0;background:#965739;left:15rpx;top:-27rpx;transform-origin:bottom;animation:nibble 2s ease-in forwards}
+.feed .face{animation:eat .75s ease-in-out 3}
+.ball{width:54rpx;height:54rpx;bottom:0;left:118rpx;border-radius:50%;background:linear-gradient(35deg,#df775b 34%,#fff2bf 35%,#fff2bf 58%,#f99c6c 59%);box-shadow:inset -5rpx -6rpx 0 #71361324;animation:toss 2s both}
+.play .animal{animation:hop 2s both}
+.play .paw{animation:none;transform:translateY(-12rpx)}
+@keyframes ramble{0%,22%,72%,100%{transform:translateX(0)}11%,14%{transform:translateX(-105rpx)}61%,64%{transform:translateX(105rpx)}}
+@keyframes stride{0%,9%,18%,28%,37%,45%,100%{transform:translateY(0)}4%,13%,33%,41%{transform:translateY(-12rpx)}}
+@keyframes grow{from{transform:scale(.1)}70%{transform:scale(1.15)}to{transform:scale(1)}}
+@keyframes dream{from{opacity:0;transform:translateY(60rpx)}45%{opacity:1}to{opacity:0;transform:translateY(-6rpx)}}
+@keyframes doze{50%{transform:translateY(5rpx) rotate(-7deg)}}
+@keyframes eat{50%{transform:translateY(51rpx) rotate(6deg)}}
+@keyframes nibble{to{transform:scaleY(.1)}}
+@keyframes toss{0%{transform:translate(125rpx,0) rotate(0);animation-timing-function:ease-out}27%{transform:translate(80rpx,-162rpx) rotate(-160deg);animation-timing-function:ease-in}55%{transform:translate(34rpx,0) rotate(-300deg);animation-timing-function:ease-out}70%{transform:translate(16rpx,-40rpx) rotate(-345deg);animation-timing-function:ease-in}88%,100%{transform:translate(0,0) rotate(-385deg)}}
+@keyframes hop{14%,52%{transform:translateY(0)}30%{transform:translateY(-36rpx) rotate(6deg)}}
+.garden.still .walker,.garden.still .paw,.garden.still .face,.garden.still .dream,.garden.still .bloom,.garden.still .dish view,.garden.still .ball,.garden.still .animal{animation:none}

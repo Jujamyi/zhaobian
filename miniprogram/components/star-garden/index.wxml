@@ -1,4 +1,4 @@
-<view class="garden {{theme}} {{paused?'still':''}} {{action}}">
+<view class="garden {{theme}} {{paused?'still':''}} {{action}} {{sleeping?'sleeping':''}}">
   <view class="head">
     <view class="petname">{{friend.name}}</view>
     <view class="caption">{{friend.demo?'示例宠物 · 仅供体验':'纪念星球 · 私密陪伴'}}</view>
@@ -9,8 +9,12 @@
   <view wx:if="{{decoration==='clouds'}}" class="mist"></view>
   <view class="starfield">✦　　　　　·　　　　✧<view>　　　✧　　  ✦　　　　　　　·</view>　·　　　　　　　　✦</view>
   <view class="ridge"></view><view class="hill"></view>
-  <view class="grass">✿　 ⸙　✧　　　　　　　　　✿　 ✧</view>
-  <button class="animal {{friend.species}}" data-action="pat" bindtap="react" aria-label="摸摸{{friend.name}}">
+  <view class="grass">·　　✧　　　　　　　　　　　　　✧</view>
+  <view wx:for="{{flowers}}" wx:key="x" class="bloom" style="left:{{item.x}}%;top:{{item.y}}rpx;color:{{item.color}}">
+    <view class="stem"></view><text>✿</text>
+  </view>
+  <view class="walker">
+  <button class="animal {{friend.species}}" data-action="pat" bindtap="react" aria-label="{{sleeping?'叫醒':'摸摸'}}{{friend.name}}">
     <view class="shadow"></view>
     <view class="tail"></view><view class="body"></view>
     <view class="face">
@@ -23,10 +27,18 @@
     </view>
     <view class="paw left"></view><view class="paw right"></view>
   </button>
-  <view wx:if="{{action}}" class="spark">{{action==='star'?'✦':'♥'}}</view>
-  <view class="words">{{message||'想你的时候，就来这里坐一会儿。'}}</view>
-  <view class="actions">
-    <button data-action="pat" bindtap="react">♡　摸摸它</button>
-    <button data-action="star" bindtap="react">✦　点一颗星</button>
+    <view wx:if="{{sleeping}}" class="dream">z Z</view>
+    <view wx:if="{{action==='feed'}}" class="dish"><view></view></view>
+    <view wx:if="{{action==='play'}}" class="ball"></view>
+    <view wx:if="{{action==='star'||action==='pat'}}" class="spark">{{action==='star'?'✦':'♥'}}</view>
   </view>
+  <view class="words">{{message || (sleeping ? friend.name+'正在做一个好梦，轻点它就能叫醒。' : '轻点摸摸它，或为它种一朵花。')}}</view>
+  <view class="actions">
+    <button data-action="feed" bindtap="react">喂食</button>
+    <button data-action="play" bindtap="react">玩球</button>
+    <button data-action="sleep" bindtap="react">{{sleeping?'叫醒':'睡觉'}}</button>
+    <button data-action="plant" bindtap="react">种花</button>
+    <button data-action="star" bindtap="react">点星</button>
+  </view>
+  <view class="garden-note">纪念花园 · 本次陪伴已种 {{flowers.length}} / 6 朵</view>
 </view>
