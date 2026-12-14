@@ -4,7 +4,7 @@
     <block wx:if="{{view==='form'}}">
       <view class="quiz-nav">
         <button class="minor" wx:if="{{index>0}}" bindtap="prev" disabled="{{busy}}">‹ 上一题</button>
-        <text wx:else class="quiz-brand">选宠问卷</text>
+        <button id="example" class="minor" bindtap="previewReport" disabled="{{busy}}">示例报告 ›</button>
         <button class="minor" disabled="{{busy}}" bindtap="showHistory">历史结果 ›</button>
       </view>
       <view class="track"><view class="filled" style="width:{{progress}}%"></view></view>
@@ -20,4 +20,64 @@
       <button wx:if="{{index===total-1}}" class="submit" disabled="{{!selected || busy}}" bindtap="next">查看并保存匹配结果</button>
       <view wx:else class="hint">点选后自动翻页 · 答案仅保存在本机</view>
     </block>
-    <block wx:elif="{{view==='history'}}"><view class="section">本地匹配历史</view><view class="muted">最多20份，由你选择删除，旧结果保留原始答案与规则版本。</view><view wx:if="{{!history.length}}" class="card copy">还没有保存的结果。</view><view wx:for="{{history}}" wx:key="id" class="card copy"><view>{{item.result.title}}</view><view class="muted">{{item.createdAt}}</view><view class="row"><button size="mini" data-id="{{item.id}}" bindtap="showRecord">查看结果</button><button size="mini" data-id="{{item.id}}" bindtap="remove">删除结果</button></view></view><button bindtap="back">返回问卷</button></block><block wx:elif="{{record}}"><view class="muted">问卷与规则演示 · 样例阈值未经专业复核，不用于实际选宠决策</view><view class="section">{{record.result.title}}</view><view class="badge">{{record.result.ruleVersion}} · {{record.createdAt}}</view><view wx:for="{{record.result.reasons}}" wx:key="*this" class="muted">{{item}}</view><view wx:for="{{record.result.candidates}}" wx:for-item="candidate" wx:key="id" class="card copy"><view class="section">{{candidate.name}}</view><view>演示适配分：{{candidate.score}} / 100</view><view wx:for="{{candidate.dimensions}}" wx:key="id" class="muted">{{item.label}}：{{item.score}}</view><view wx:for="{{candidate.reasons}}" wx:key="*this" class="muted">✓ {{item}}</view><view wx:for="{{candidate.concerns}}" wx:key="*this" class="muted">需确认：{{item}}</view></view><view class="card copy"><view class="section">准备清单</view><view wx:for="{{record.result.preparation}}" wx:key="*this" class="muted">□ {{item}}</view></view><view class="muted">照护档案为开发样例，未代表任何真实品种的养护标准。</view><button class="button" bindtap="adjust">用这份答案重新调整</button><button bindtap="showHistory">查看历史结果</button></block></block></view>
+    <block wx:elif="{{view==='history'}}"><view class="section">本地匹配历史</view><view class="muted">最多20份，由你选择删除，旧结果保留原始答案与规则版本。</view><view wx:if="{{!history.length}}" class="card copy">还没有保存的结果。</view><view wx:for="{{history}}" wx:key="id" class="card copy"><view>{{item.result.title}}</view><view class="muted">{{item.createdAt}}</view><view class="row"><button size="mini" data-id="{{item.id}}" bindtap="showRecord">查看结果</button><button size="mini" data-id="{{item.id}}" bindtap="remove">删除结果</button></view></view><button bindtap="back">返回问卷</button></block>
+    <view wx:elif="{{record}}" class="report">
+      <view class="quiz-nav">
+        <button class="minor" bindtap="back">‹ 返回问卷</button>
+        <text class="fine">{{preview?'示例报告 · 不保存':record.result.ruleVersion}}</text>
+      </view>
+      <block wx:if="{{candidate}}">
+        <view class="headline">你的选宠匹配报告</view>
+        <view class="fine">模拟规则评分，分数不代表养宠成功概率。品种仅用于展示对应的照护类型。</view>
+        <view class="choices" wx:if="{{record.result.candidates.length>1}}">
+          <view wx:for="{{record.result.candidates}}" wx:key="id" class="switcher {{selectedIndex===index?'current':''}}" id="profile-{{index}}" data-index="{{index}}" bindtap="selectCandidate">
+            <view>{{item.breed||item.name}}</view><text>{{item.score}} 分</text>
+          </view>
+        </view>
+        <view class="scorecard">
+          <view class="scoreline">
+            <view><view class="petname">{{candidate.breed||candidate.name}}</view><view wx:if="{{candidate.breed}}">{{candidate.name}}</view></view>
+            <view><text class="points">{{candidate.score}}</text> / 100</view>
+          </view>
+          <view class="dimension" wx:for="{{candidate.dimensions}}" wx:key="id">
+            <text>{{item.label}}</text><view class="rail"><view style="width:{{item.score}}%"></view></view><text>{{item.score}}</text>
+          </view>
+          <view class="weights">依次按 20%、30%、25%、15%、10% 加权</view>
+        </view>
+        <view class="box">
+          <view class="subtitle">为什么得到这个分数？</view>
+          <view class="detail" wx:for="{{candidate.reasons}}" wx:key="*this">{{item}}</view>
+        </view>
+        <block wx:if="{{candidate.breed}}">
+          <view class="box">
+            <view class="subtitle">每月开销示例</view>
+            <view class="money">¥{{candidate.monthly}} <text class="fine"> / 预算 ¥{{record.answers.budget}}</text></view>
+            <view class="cost"><view style="width:{{candidate.food/record.answers.budget*100}}%"></view><view style="width:{{candidate.supplies/record.answers.budget*100}}%"></view></view>
+            <view class="legend"><text>饮食 ¥{{candidate.food}}</text><text>日用品 ¥{{candidate.supplies}}</text><text>剩余 ¥{{candidate.remaining}}</text></view>
+            <view class="fine">金额为虚构示例，未计入首次购置、医疗、寄养与应急费用。</view>
+          </view>
+          <view class="box">
+            <view class="subtitle">你的照护计划</view>
+            <view class="plan" wx:for="{{candidate.plan}}" wx:key="label"><text>{{item.label}}</text><view>{{item.text}}</view></view>
+          </view>
+        </block>
+        <view class="box warm">
+          <view class="subtitle">还要确认</view>
+          <view class="detail" wx:for="{{candidate.concerns}}" wx:key="*this">{{item}}</view>
+        </view>
+      </block>
+      <view wx:else class="box warm">
+        <view class="subtitle">{{record.result.title}}</view>
+        <view class="detail" wx:for="{{record.result.reasons}}" wx:key="*this">{{item}}</view>
+      </view>
+      <view class="box">
+        <view class="subtitle">养宠准备清单</view>
+        <view class="detail" wx:for="{{record.result.preparation}}" wx:key="*this">· {{item}}</view>
+      </view>
+      <view class="fine">问卷与养护档案仅供比赛演示，未经专业复核，不用于实际选宠决策。</view>
+      <button wx:if="{{preview}}" class="submit" bindtap="back">填写我的问卷</button>
+      <button wx:else class="submit" bindtap="adjust">用这份答案重新调整</button>
+      <button class="minor" bindtap="showHistory">查看历史结果 ›</button>
+    </view>
+  </block>
+</view>

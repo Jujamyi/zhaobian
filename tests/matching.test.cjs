@@ -62,3 +62,57 @@ test('card quiz restores exact question, handles back, double taps and explicit 
    global.wx.setStorageSync=()=>{throw Error('写入失败');};choose('no');assert.equal(page.data.index,0);assert.equal(page.data.selected,answers.housing);assert.match(page.data.error,/写入失败/);
  }finally{delete global.Page;delete global.wx;delete require.cache[file];}
 });
+
+test('sample reports balance monthly costs and reflect household details',()=>{
+ const result=M.evaluate({...answers,children:'yes',existing:'cat',experience:'new',travel:'yes',budget:'600'});
+ assert.equal(result.candidates.length,2);
+ for(const c of result.candidates){
+   assert.equal(c.food+c.supplies,c.monthly);
+   assert.equal(c.monthly+c.remaining,600);
+   assert.ok(c.remaining>=0);
+   assert.ok(c.reasons.some(r=>r.includes('60 ㎡')));
+   assert.deepEqual(c.plan.map(item=>item.label),['接宠前','每一天','离家时','家人','多宠']);
+   assert.ok(c.reasons.some(r=>r.includes('少 3 分')));
+   assert.ok(c.reasons.some(r=>r.includes('低于评分目标')));
+   assert.match(c.plan[0].text,/首次/);
+   assert.match(c.plan[2].text,/出差/);
+   assert.match(c.plan[4].text,/猫咪/);
+ }
+ assert.equal(new Set(M.evaluate(answers).candidates.map(c=>c.breed)).size,3);
+ assert.equal(M.evaluate({...answers,budget:'unknown'}).candidates.length,0);
+});
+test('report preview leaves current draft and legacy history untouched',()=>{
+ const {store,adapter,data}=setup();
+ const record=store.save(answers);
+ const legacy=store.read();
+ legacy.history[0].result.ruleVersion='demo-rules-1';
+ for(const c of legacy.history[0].result.candidates){
+   for(const field of ['breed','monthly','food','supplies','remaining','plan'])delete c[field];
+ }
+ data[M.key]=JSON.stringify(legacy);
+ store.draft({housing:'yes'},0,'family');
+ const before=data[M.key];
+ let page;
+ global.Page=p=>{page=p;};
+ global.wx={getStorageSync:adapter.getItem,setStorageSync:adapter.setItem};
+ const file=require.resolve('../miniprogram/pages/match/index');
+ delete require.cache[file];
+ try{
+   require(file);
+   page.setData=v=>Object.assign(page.data,v);
+   page.onLoad();
+   page.previewReport();
+   assert.equal(page.data.preview,true);
+   assert.equal(page.data.candidate.breed,'比熊犬');
+   page.selectCandidate({currentTarget:{dataset:{index:1}}});
+   assert.equal(page.data.candidate,page.data.record.result.candidates[1]);
+   page.back();
+   assert.equal(page.data.questionId,'family');
+   page.showRecord({currentTarget:{dataset:{id:record.id}}});
+   assert.equal(page.data.preview,false);
+   assert.equal(page.data.selectedIndex,0);
+   assert.equal(page.data.candidate.breed,undefined);
+   assert.equal(page.data.record.result.ruleVersion,'demo-rules-1');
+   assert.equal(data[M.key],before);
+ }finally{delete global.Page;delete global.wx;delete require.cache[file];}
+});

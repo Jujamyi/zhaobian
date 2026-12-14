@@ -63,11 +63,27 @@ Page({
    if(this.data.busy||this.data.loadError||this.data.view!=='form')return;
    if(!this.data.selected){this.setData({error:'请选择一个答案'});return;}
    if(this.data.index<questions.length-1)return this.move(this.data.index+1,this.data.answers);
-   try{this.setData({record:store.save(this.data.answers),view:'result',error:''});}
+   try{this.openReport(store.save(this.data.answers));}
    catch(error){this.setData({error:error.message});}
  },
+ previewReport(){
+   if(this.data.busy)return;
+   const answers={housing:'yes',family:'yes',allergy:'no',area:'60',children:'no',
+     minutes:'120',walk:'90',budget:'1500',travel:'no',backup:'yes',
+     preference:'dog',experience:'new',existing:'none'};
+   this.openReport({answers,result:M.evaluate(answers)},true);
+ },
+ openReport(record,preview=false){
+   this.setData({record,preview,selectedIndex:0,candidate:record.result.candidates[0]||null,view:'result',error:''});
+   if(wx.pageScrollTo)wx.pageScrollTo({scrollTop:0,duration:0});
+ },
+ selectCandidate(e){
+   const selectedIndex=Number(e.currentTarget.dataset.index);
+   const candidate=this.data.record.result.candidates[selectedIndex];
+   if(candidate)this.setData({candidate,selectedIndex});
+ },
  showHistory(){if(this.data.busy)return;try{this.setData({history:store.read().history,view:'history',error:''});}catch(error){this.setData({error:error.message});}},
- showRecord(e){try{const record=store.read().history.find(r=>r.id===e.currentTarget.dataset.id);if(!record)throw new Error('历史结果已不存在');this.setData({record,view:'result',error:''});}catch(error){this.setData({error:error.message});}},
+ showRecord(e){try{const record=store.read().history.find(r=>r.id===e.currentTarget.dataset.id);if(!record)throw new Error('历史结果已不存在');this.openReport(record);}catch(error){this.setData({error:error.message});}},
  back(){this.setData({view:'form',error:''});},
  adjust(){try{store.draft(this.data.record.answers,0,questions[0].id);this.setData({answers:this.data.record.answers,step:0,view:'form',error:''});this.sync(0);}catch(error){this.setData({error:error.message});}},
  remove(e){const id=e.currentTarget.dataset.id;wx.showModal({title:'删除这份历史结果？',content:'删除后无法恢复，不影响当前草稿。',success:r=>{if(r.confirm){try{store.remove(id);this.showHistory();}catch(error){this.setData({error:error.message});}}}});}

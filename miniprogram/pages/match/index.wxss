@@ -29,3 +29,34 @@
 @keyframes flipLeft{from{transform:perspective(1400rpx) rotateY(0);opacity:1}to{transform:perspective(1400rpx) rotateY(-75deg);opacity:0}}
 @keyframes flipRight{from{transform:perspective(1400rpx) rotateY(75deg);opacity:0}to{transform:perspective(1400rpx) rotateY(0);opacity:1}}
 @media (max-height:600px){.track{margin-bottom:24rpx}.prompt{font-size:41rpx;min-height:108rpx;margin-bottom:20rpx}.quiz .option{min-height:100rpx;padding:14rpx 24rpx;margin-bottom:14rpx}.hint{margin-top:24rpx}}
+
+.headline{font-size:44rpx;font-weight:600;margin:12rpx 0}
+.fine,.weights{color:#637467;font-size:23rpx;line-height:1.65}
+.choices,.scoreline,.dimension,.plan,.legend,.cost{display:flex;align-items:center;justify-content:space-between}
+.choices{gap:12rpx;margin-top:26rpx}
+.switcher{flex:1;text-align:center;padding:16rpx 0;background:#e9ede3;border-radius:22rpx;font-size:24rpx;line-height:1.65}
+.current{background:#285545;color:white}
+.scorecard,.box{border-radius:30rpx;padding:30rpx 32rpx;margin:20rpx 0}
+.scorecard{background:linear-gradient(135deg,#1f4138,#38685b);color:#edf4df;font-size:24rpx}
+.petname{font-size:38rpx;font-weight:600;margin-bottom:8rpx}
+.points{font-size:64rpx;color:#e4f3b6;font-weight:600}
+.scoreline{margin-bottom:26rpx}
+.dimension{margin:14rpx 0}
+.dimension text:first-child{width:120rpx}
+.dimension text:last-child{width:66rpx;text-align:right}
+.rail,.cost{height:12rpx;background:#ffffff30;border-radius:16rpx;overflow:hidden}
+.rail{flex:1}
+.rail view,.cost view{background:#d5e9a7;height:100%;border-radius:inherit}
+.weights{color:#d6e4d7;margin-top:24rpx;font-size:21rpx}
+.box{background:white;border:1rpx solid #e4e8dc}
+.subtitle{font-size:32rpx;font-weight:600}
+.detail,.plan{font-size:26rpx;line-height:1.7;margin-top:16rpx}
+.money{font-size:44rpx;margin:18rpx 0}
+.cost{justify-content:flex-start;background:#e9ede4;height:20rpx}
+.cost view{background:#326653;border-radius:0}
+.cost view+view{background:#b7cd83}
+.legend{font-size:23rpx;margin:16rpx 0}
+.plan{align-items:flex-start}
+.plan text{flex:none;width:116rpx;color:#44715b;font-weight:600}
+.plan view{flex:1}
+.warm{background:#f6eddd}
