@@ -24,7 +24,7 @@ test('WGS84 to GCJ02 conversion matches known Beijing reference and preserves po
 test('native marker click opens the corresponding filtered store',()=>{
  let page,url;global.Page=p=>{page=p;};global.wx={getStorageSync:()=>'',navigateTo:o=>{url=o.url;}};
  const file=require.resolve('../miniprogram/pages/nearby/index');delete require.cache[file];
- try{require(file);page.setData=function(v){Object.assign(this.data,v);};page.category({currentTarget:{dataset:{value:'用品店'}}});page.marker({detail:{markerId:1}});assert.equal(url,'/pages/store-detail/index?id=a-shop');assert.equal(page.data.markers.length,1);
+ try{require(file);page.data.demo=true;page.setData=function(v){Object.assign(this.data,v);};page.category({currentTarget:{dataset:{value:'用品店'}}});page.marker({detail:{markerId:1}});assert.equal(url,'/pages/store-detail/index?id=a-shop');assert.equal(page.data.markers.length,1);
  }finally{delete global.Page;delete global.wx;delete require.cache[file];}
 });
 test('native and browser map data match; map assets and native map bindings exist',()=>{

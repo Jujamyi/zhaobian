@@ -1,1 +1,42 @@
+<view class="modes">
+  <view class="{{!demo?'chosen':''}}" data-mode="live" bindtap="switchMode">附近服务</view>
+  <view class="{{demo?'chosen':''}}" data-mode="demo" bindtap="switchMode">示例目录</view>
+</view>
+<block wx:if="{{demo}}">
 <view class="page"><view class="kicker">GOOD CARE, CLOSE BY</view><view class="title">好的照顾，就在附近。</view><view class="badge">示例目录 · 未读取定位 · 不代表真实服务</view><view class="section small">选择示例城市</view><picker range="{{cities}}" value="{{cityIndex}}" data-field="cityIndex" bindchange="field"><view class="input">{{cities[cityIndex]}} ▾</view></picker><map wx:if="{{!error&&latitude}}" id="nearbyMap" style="height:560rpx;width:100%;margin-top:24rpx" latitude="{{latitude}}" longitude="{{longitude}}" markers="{{markers}}" include-points="{{includePoints}}" scale="13" enable-scroll="{{true}}" enable-zoom="{{true}}" bindmarkertap="marker" bindcallouttap="marker"/><view class="badge">真实底图 · 虚构示例点位 · 未读取定位；示例城市A为上海区域，B为杭州区域。</view><button size="mini" bindtap="fit">查看全部筛选点位</button><input class="input" style="margin-top:20rpx" value="{{keyword}}" data-field="keyword" bindinput="field" placeholder="搜索门店、服务或地址"/><view class="section small">演示距离范围</view><picker range="{{radii}}" value="{{radiusIndex}}" data-field="radiusIndex" bindchange="field"><view class="input">{{radii[radiusIndex]}} ▾</view></picker><view class="section small">排序方式</view><picker range="{{sorts}}" value="{{sortIndex}}" data-field="sortIndex" bindchange="field"><view class="input">{{sorts[sortIndex]}} ▾</view></picker><view class="chips"><view wx:for="{{categories}}" wx:key="*this" class="chip {{category===item?'active':''}}" data-value="{{item}}" bindtap="category">{{item}}</view></view><button size="mini" bindtap="toggle">{{favoritesOnly?'♥ 仅看收藏（已开启）':'♡ 仅看收藏'}}</button><view wx:if="{{error}}" class="card copy">{{error}}，原数据未被覆盖。</view><block wx:else><view class="section">{{stores.length}} 家示例门店</view><view wx:if="{{!stores.length}}" class="card copy"><view class="muted">没有符合条件的示例门店。可扩大距离或清空关键词。</view><button bindtap="reset">重置筛选</button></view><view class="card copy" wx:for="{{stores}}" wx:key="id" data-id="{{item.id}}" bindtap="detail"><view class="row"><text>{{item.name}}</text><text class="tag">{{item.distanceLabel}}</text></view><view class="muted">{{item.category}} · {{item.services}}</view><view class="badge">示例 · 未核验 · {{item.favorite?'♥ 已收藏':'未收藏'}}</view></view></block></view>
+
+</block>
+<view wx:else class="page live">
+  <view class="kicker">GOOD CARE, CLOSE BY</view>
+  <view class="title">好的照顾，就在附近。</view>
+  <view class="locator">
+    <view class="caption">搜索中心</view>
+    <view class="where">{{originLabel || '从哪里开始找？'}}</view>
+    <view class="near-row">
+      <view class="pill light" bindtap="locate">◎  定位到我</view>
+      <view class="pill outline" data-start="yes" bindtap="choose">地图选点</view>
+    </view>
+  </view>
+  <map wx:if="{{center}}" class="realmap" latitude="{{center.latitude}}" longitude="{{center.longitude}}" scale="15" markers="{{pins}}" include-points="{{points}}" bindmarkertap="pin" bindcallouttap="pin"/>
+  <view class="manual near-row" bindtap="choose" data-start="no">
+    <view><view class="strong">微信地图搜店</view><view class="hint">搜索并选中地点，返回查看距离和导航</view></view>
+    <text>＋</text>
+  </view>
+  <view class="near-row"><view class="strong">自动搜索</view><text class="hint">直线范围</text></view>
+  <view class="near-row radii">
+    <view wx:for="{{ranges}}" wx:key="*this" class="pill {{index===range?'dark':''}}" data-value="{{index}}" bindtap="setRadius">{{item}} 公里</view>
+  </view>
+  <view class="near-row query">
+    <input placeholder="搜索门店或服务" maxlength="40" confirm-type="search" value="{{term}}" bindinput="input" bindconfirm="searchPlaces"/>
+    <view class="pill dark" bindtap="searchPlaces">搜索</view>
+  </view>
+  <view class="near-row types"><view wx:for="{{terms}}" wx:key="*this" data-term="{{item}}" bindtap="searchPlaces">{{item}}</view></view>
+  <view class="hint">位置仅在本页使用。点击搜索或分类后，搜索中心和关键词将通过云函数发送给腾讯位置服务。</view>
+  <view wx:if="{{busy || notice}}" class="feedback">{{busy?'正在处理…':notice}}<view wx:if="{{denied}}" bindtap="settings">打开授权设置 ›</view></view>
+  <view wx:if="{{rows.length}}" class="hint">{{origin?"按直线距离排列":"设置搜索中心可查看直线距离"}} · 地点未经平台核验，请提前确认营业情况和资质。</view>
+  <view wx:for="{{rows}}" wx:key="index" id="place-{{index}}" class="place">
+    <view class="near-row"><view class="strong">{{item.manual?"手选 · ":""}}{{item.name}}</view><text class="dist">{{item.label || '未设中心'}}</text></view>
+    <view class="hint">{{item.address || '暂无详细地址'}}</view>
+    <view class="near-row actions"><view bindtap="copy" data-index="{{index}}">{{item.address?'复制地址':'复制名称'}}</view><view class="pill dark" bindtap="navigate" data-index="{{index}}">地图导航 ↗</view></view>
+  </view>
+</view>

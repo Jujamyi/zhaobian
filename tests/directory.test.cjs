@@ -32,7 +32,7 @@ test('native nearby controller applies filters and keeps the selected city on re
  const {adapter}=setup();let page;
  global.Page=p=>{page=p;};global.wx={getStorageSync:adapter.getItem,setStorageSync:adapter.setItem};
  const filename=require.resolve('../miniprogram/pages/nearby/index');delete require.cache[filename];
- try{require(filename);page.setData=function(x){Object.assign(this.data,x);};page.onShow();assert.equal(page.data.stores.length,3);
+ try{require(filename);page.data.demo=true;page.setData=function(x){Object.assign(this.data,x);};page.onShow();assert.equal(page.data.stores.length,3);
  page.field({currentTarget:{dataset:{field:'cityIndex'}},detail:{value:'1'}});assert.equal(page.data.stores.length,2);
  page.field({currentTarget:{dataset:{field:'keyword'}},detail:{value:'不存在'}});assert.equal(page.data.stores.length,0);
  page.reset();assert.equal(page.data.cityIndex,'1');assert.equal(page.data.stores.length,2);

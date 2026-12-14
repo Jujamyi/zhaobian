@@ -74,7 +74,7 @@ async function cleanup(){
    p=await mp.navigateTo('/pages/community-edit/index?id='+encodeURIComponent(postId));await input(p,'input[data-field="title"]',marker+'修改');await p.callMethod('save');p=await current('pages/community/index');assert.ok((await p.data('shownPosts')).some(x=>x.title===marker+'修改'));
   });
   await check('native map marker filtering and detail route',async()=>{
-   let p=await mp.switchTab('/pages/nearby/index');assert.equal(await p.data('error'),'');await p.callMethod('category',{currentTarget:{dataset:{value:'用品店'}}});const stores=await p.data('stores');assert.equal((await p.data('markers')).length,stores.length);assert.ok(stores.length);const wanted=stores[0].id;await screenshot('nearby-map');await p.callMethod('marker',{detail:{markerId:1}});p=await current('pages/store-detail/index');assert.equal((await p.data('store')).id,wanted);assert.equal(await p.data('error'),'');
+   let p=await mp.switchTab('/pages/nearby/index');await p.callMethod('switchMode',{currentTarget:{dataset:{mode:'demo'}}});assert.equal(await p.data('error'),'');await p.callMethod('category',{currentTarget:{dataset:{value:'用品店'}}});const stores=await p.data('stores');assert.equal((await p.data('markers')).length,stores.length);assert.ok(stores.length);const wanted=stores[0].id;await screenshot('nearby-map');await p.callMethod('marker',{detail:{markerId:1}});p=await current('pages/store-detail/index');assert.equal((await p.data('store')).id,wanted);assert.equal(await p.data('error'),'');
   });
   await check('questionnaire progression hard gates history and persistence',async()=>{
    const before=await read(matchKey);matchStorageObserved=true;originalMatchRaw=before;originalDraft=before&&before.draft;

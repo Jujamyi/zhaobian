@@ -1,0 +1,24 @@
+.modes,.near-row{display:flex;align-items:center;justify-content:space-between;gap:12rpx}
+.modes{margin:24rpx 36rpx 0;padding:7rpx;background:#eaece3;border-radius:48rpx}
+.modes view,.radii view{flex:1;text-align:center;padding:16rpx 0;font-size:26rpx}
+.chosen{background:white;border-radius:42rpx;font-weight:600;box-shadow:0 3rpx 10rpx #17392610}
+.locator{padding:34rpx;border-radius:34rpx;background:linear-gradient(120deg,#21483f,#427363);color:white}
+.caption{color:#dcead4;font-size:23rpx}
+.where{font-size:38rpx;margin:10rpx 0 26rpx;word-break:break-all}
+.pill{border-radius:60rpx;padding:18rpx 32rpx;background:#e8ecdf;font-size:26rpx;text-align:center}
+.locator .pill{flex:1}
+.light{color:#23473e;background:#eef4d7}
+.outline{background:transparent;border:1rpx solid #ffffff88}
+.dark,.radii .dark{background:#25483f;color:white}
+.realmap{width:100%;height:440rpx;border-radius:28rpx;margin-top:22rpx}
+.manual,.place{padding:30rpx;background:white;border-radius:28rpx;margin:20rpx 0 34rpx;border:1rpx solid #e4e7de}
+.manual text{font-size:42rpx;color:#437462}
+.strong{font-weight:600;font-size:31rpx;word-break:break-all}
+.hint{font-size:23rpx;color:#687568;line-height:1.65;margin-top:8rpx}
+.radii{margin:18rpx 0}
+.query{padding:10rpx 10rpx 10rpx 28rpx;background:white;border-radius:50rpx}
+.query input{flex:1;min-width:0}
+.types view{padding:22rpx 12rpx;font-size:26rpx;color:#356354}
+.feedback{background:#f2e9d9;padding:22rpx;margin:18rpx 0;border-radius:24rpx;line-height:1.7}
+.actions{margin-top:20rpx;font-size:25rpx}
+.dist{white-space:nowrap;font-size:24rpx}

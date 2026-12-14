@@ -1,4 +1,8 @@
 {
+  "permission": {
+    "scope.userLocation": {"desc":"用于按当前位置查找附近宠物服务、计算直线距离和选择地图地点"}
+  },
+  "requiredPrivateInfos": ["getLocation", "chooseLocation"],
   "pages": [
     "pages/community/index",
     "pages/nearby/index",
