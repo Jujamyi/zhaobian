@@ -1,0 +1,18 @@
+.between,.tags,.travel{display:flex;align-items:center;justify-content:space-between}
+.venue{background:linear-gradient(125deg,#203f38,#386457);padding:28rpx 32rpx 32rpx;border-radius:36rpx;color:#e6efdc;font-size:24rpx}
+.save{padding:14rpx 24rpx;border-radius:48rpx;background:#eaf1d8;color:#24463a}
+.name{font-size:42rpx;font-weight:600;color:white;margin:18rpx 0}
+.tags{justify-content:flex-start;gap:12rpx;flex-wrap:wrap}
+.tags text{padding:8rpx 16rpx;background:#ffffff1c;border-radius:12rpx}
+.facts{margin-top:26rpx;padding-top:18rpx;border-top:1rpx solid #ffffff36;line-height:1.9}
+.heading{font-weight:600;font-size:32rpx;margin:34rpx 0 18rpx}
+.note{font-weight:400;color:#647368;font-size:23rpx;line-height:1.65}
+.travel{background:#e8ecdf;border-radius:46rpx;padding:7rpx;margin-bottom:16rpx}
+.travel view{flex:1;text-align:center;padding:16rpx 0;font-size:26rpx;border-radius:42rpx}
+.selected{background:#25483f;color:#fff}
+.panel{background:white;border-radius:28rpx;overflow:hidden;border:1rpx solid #e4e7de}
+.overview{width:100%;height:380rpx}
+.summary{padding:20rpx 28rpx 26rpx}
+.summary .note{margin-top:8rpx}
+.time{font-size:42rpx;font-weight:600}
+.footer{margin:26rpx 0}
