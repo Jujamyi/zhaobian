@@ -1,0 +1,67 @@
+.garden{position:relative;overflow:hidden;height:660rpx;border-radius:42rpx;background:linear-gradient(#153c40,#41726c 48%,#c2ce9e 78%);color:#fff8dc;margin-bottom:24rpx}
+.night{background:linear-gradient(#172244,#414f80 48%,#bdb6d8 78%)}
+.dusk{background:linear-gradient(#543d5a,#b57876 48%,#f9c899 78%)}
+.garden view,.garden button{position:absolute;box-sizing:border-box}
+.garden button{margin:0;padding:0;line-height:1.5;color:inherit;background:none;border:none;font-size:25rpx}
+button::after{border:none}
+.head{top:36rpx;left:38rpx;width:64%;z-index:2}
+.head view{position:static}
+.petname{font-size:40rpx;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.caption{font-size:21rpx;opacity:.8;margin-top:6rpx}
+.garden .swap{right:30rpx;top:42rpx;padding:12rpx 26rpx;border-radius:48rpx;background:#ffffff1c;z-index:2}
+.moon{width:86rpx;height:86rpx;right:14%;top:145rpx;border-radius:50%;background:#fff4c5;box-shadow:0 0 64rpx #fff8b996,0 0 0 14rpx #fff9c218}
+.starfield{top:115rpx;left:6%;width:94%;line-height:80rpx;font-size:28rpx;color:#fff5c0;animation:glimmer 3s ease-in-out infinite alternate}
+.starfield view{position:static;white-space:nowrap}
+.ridge,.hill{width:160%;height:600rpx;border-radius:50%;background:#315d55;top:348rpx;left:-14%;transform:rotate(-10deg)}
+.hill{top:385rpx;left:-33%;background:linear-gradient(#487565,#183935 34%);transform:rotate(5deg)}
+.night .ridge{background:#313f69}
+.night .hill{background:linear-gradient(#4c5d89,#182140 34%)}
+.dusk .ridge{background:#985e60}
+.dusk .hill{background:linear-gradient(#a97669,#482f47 34%)}
+.grass{left:7%;top:408rpx;font-size:28rpx;color:#f3da9b;white-space:nowrap}
+.garden .animal{left:50%;margin-left:-145rpx;top:160rpx;width:290rpx;height:290rpx;overflow:visible}
+.shadow{bottom:0;left:24rpx;width:252rpx;height:36rpx;background:#182e343d;border-radius:50%}
+.tail{bottom:19rpx;left:177rpx;width:99rpx;height:92rpx;border:26rpx solid #f4b875;border-top-color:transparent;border-left-color:transparent;border-radius:48%;transform-origin:15% 85%;animation:sway 2.8s ease-in-out infinite alternate}
+.dog .tail{border-color:#ae673d;border-left-color:transparent;border-top-color:transparent}
+.body{width:138rpx;height:145rpx;bottom:16rpx;left:76rpx;border-radius:48% 48% 35% 35%;background:radial-gradient(ellipse at 50% 94%,#fff5dd 45%,#edac67 46%)}
+.face{top:14rpx;left:42rpx;width:206rpx;height:184rpx;transform-origin:50% 95%;animation:breathe 3s ease-in-out infinite}
+.ear{width:78rpx;height:96rpx;top:0;background:#f9ba71;border-radius:18% 80% 40% 30%;border:14rpx solid #f9ba71;background-color:#ef9983}
+.ear.left{left:8rpx;transform:rotate(-8deg)}
+.ear.right{right:8rpx;transform:scaleX(-1) rotate(-8deg)}
+.dog .ear{border:0;top:42rpx;height:124rpx;background:#a96039;border-radius:65% 36% 62% 52%}
+.dog .ear.left{left:-21rpx;transform:rotate(13deg)}
+.dog .ear.right{right:-21rpx;transform:scaleX(-1) rotate(13deg)}
+.fur{bottom:0;width:100%;height:158rpx;border-radius:47% 47% 43% 43%;overflow:hidden;background:#fff1ce;box-shadow:0 6rpx 0 #9c523429}
+.patch{width:106rpx;height:110rpx;top:-48rpx;left:-4rpx;border-radius:40%;background:#f9ba71;transform:rotate(-26deg)}
+.dog .patch{background:#e59a55;top:-10rpx;left:-22rpx;height:121rpx}
+.eye{width:16rpx;height:23rpx;border-radius:50%;background:#3f302c;top:76rpx;animation:blink 4.5s infinite}
+.eye.left{left:47rpx}.eye.right{right:47rpx}
+.blush{width:27rpx;height:13rpx;top:104rpx;background:#f4ae96;border-radius:50%}
+.blush.left{left:26rpx}.blush.right{right:26rpx}
+.snout{left:69rpx;top:84rpx;width:68rpx;height:57rpx;background:#fff9e9;border-radius:50%}
+.nose{width:19rpx;height:13rpx;left:25rpx;top:7rpx;background:#694138;border-radius:50% 50% 70% 70%}
+.mouth{color:#694138;top:6rpx;left:0;width:100%;font-size:30rpx}
+.paw{width:52rpx;height:37rpx;border-radius:50%;bottom:10rpx;background:#fff1ce}
+.paw.left{left:75rpx}.paw.right{right:75rpx}
+.spark{left:60%;top:145rpx;font-size:60rpx;color:#fff3ac;text-shadow:0 0 18rpx #ffe483;animation:rise 2.4s ease-out both}
+.pat .spark{color:#ffbeb0}
+.pat .face{animation:nuzzle .8s ease-in-out 3}
+.pat .tail{animation-duration:.26s}
+.pat .eye{transform:scaleY(.18);animation:none}
+.star .face{animation:nuzzle 1.2s ease-in-out 2}
+.still .face,.still .tail,.still .eye,.still .spark,.still .starfield{animation:none}
+.words{width:100%;text-align:center;top:480rpx;font-size:25rpx;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;padding:0 22rpx}
+.garden .actions{display:flex;gap:20rpx;bottom:34rpx;left:6%;width:88%}
+.actions button{position:relative;flex:1;padding:20rpx 0;background:#ffffff1e;border-radius:56rpx;border:1rpx solid #fff8dc77}
+.actions button:last-child{background:#f7e9b8;color:#30483e}
+@keyframes breathe{50%{transform:translateY(6rpx) rotate(2deg)}}
+@keyframes sway{from{transform:rotate(-12deg)}to{transform:rotate(14deg)}}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes nuzzle{50%{transform:translateY(8rpx) rotate(-13deg)}}
+@keyframes rise{from{transform:translateY(30rpx) scale(.4)}70%{opacity:1}to{transform:translateY(-85rpx);opacity:0}}
+@keyframes glimmer{from{opacity:.55}to{opacity:1}}
+.crescent{height:90rpx;width:90rpx;right:12%;top:124rpx;border-radius:50%;box-shadow:-21rpx 15rpx 0 1rpx #fff3bf;transform:rotate(-18deg)}
+.mist{width:152rpx;height:32rpx;right:6%;top:228rpx;border-radius:40rpx;background:#f8f6df;opacity:.8}
+.mist::before,.mist::after{content:'';position:absolute;background:#f8f6df;border-radius:50%}
+.mist::before{width:69rpx;height:69rpx;left:28rpx;bottom:0}
+.mist::after{width:52rpx;height:52rpx;right:22rpx;bottom:0}

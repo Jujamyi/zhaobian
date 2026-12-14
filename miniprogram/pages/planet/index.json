@@ -1,1 +1,6 @@
-{"navigationBarTitleText": "星球"}
+{
+  "navigationBarTitleText": "星球",
+  "usingComponents": {
+    "star-garden": "/components/star-garden/index"
+  }
+}

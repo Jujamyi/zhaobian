@@ -1,0 +1,32 @@
+<view class="garden {{theme}} {{paused?'still':''}} {{action}}">
+  <view class="head">
+    <view class="petname">{{friend.name}}</view>
+    <view class="caption">{{friend.demo?'示例宠物 · 仅供体验':'纪念星球 · 私密陪伴'}}</view>
+  </view>
+  <button wx:if="{{friends.length>1}}" class="swap" bindtap="nextFriend">换一位 ↻</button>
+  <view wx:if="{{decoration==='moon'}}" class="crescent"></view>
+  <view wx:else class="moon"></view>
+  <view wx:if="{{decoration==='clouds'}}" class="mist"></view>
+  <view class="starfield">✦　　　　　·　　　　✧<view>　　　✧　　  ✦　　　　　　　·</view>　·　　　　　　　　✦</view>
+  <view class="ridge"></view><view class="hill"></view>
+  <view class="grass">✿　 ⸙　✧　　　　　　　　　✿　 ✧</view>
+  <button class="animal {{friend.species}}" data-action="pat" bindtap="react" aria-label="摸摸{{friend.name}}">
+    <view class="shadow"></view>
+    <view class="tail"></view><view class="body"></view>
+    <view class="face">
+      <view class="ear left"></view><view class="ear right"></view>
+      <view class="fur"><view class="patch"></view>
+        <view class="eye left"></view><view class="eye right"></view>
+        <view class="blush left"></view><view class="blush right"></view>
+        <view class="snout"><view class="nose"></view><view class="mouth">ω</view></view>
+      </view>
+    </view>
+    <view class="paw left"></view><view class="paw right"></view>
+  </button>
+  <view wx:if="{{action}}" class="spark">{{action==='star'?'✦':'♥'}}</view>
+  <view class="words">{{message||'想你的时候，就来这里坐一会儿。'}}</view>
+  <view class="actions">
+    <button data-action="pat" bindtap="react">♡　摸摸它</button>
+    <button data-action="star" bindtap="react">✦　点一颗星</button>
+  </view>
+</view>

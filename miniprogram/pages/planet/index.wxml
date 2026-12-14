@@ -1,8 +1,10 @@
-<view class="page"><button bindtap="cloudPlanet">进入云端宠物星球 →</button>
+<view class="page"><button class="sky-link" bindtap="cloudPlanet">进入云端宠物星球 →</button>
   <view class="memorial-eyebrow">A PLACE FOR EVERY MEMORY</view><view class="title">把回忆，慢慢安放。</view>
   <view class="memorial-footnote">创建纪念页不会改变宠物状态。<view>仅本机保存，不公开、不分享。</view></view>
   <view wx:if="{{loadError}}" class="card copy">{{error}}<view class="muted">原始数据未被覆盖，请勿清理本地存储。</view></view>
   <block wx:else>
+    <star-garden id="garden" decoration="{{appearance.decoration}}" nodes="{{sky.nodes}}" pets="{{pets}}" theme="{{appearance.theme}}" paused="{{!motion || !sceneVisible}}"/>
+    <block wx:if="{{sky.nodes.length}}">
     <view class="pet-sky pet-sky-{{appearance.theme}} {{!motion || !sceneVisible ? 'pet-sky-paused' : ''}}" aria-label="2D宠物星球" bindtouchstart="touchStart" catchtouchmove="touchMove" bindtouchend="touchEnd" bindtouchcancel="touchCancel">
       <view class="pet-sky-stage" style="transform:translate({{camera.x}}%,{{camera.y}}%) scale({{camera.scale}})">
       <view wx:if="{{appearance.decoration === 'moon'}}" class="pet-decoration" aria-hidden="true"><view class="pet-decoration-moon"></view></view>
@@ -14,6 +16,7 @@
     </view>
     <view class="pet-view-controls"><button class="pet-view-button" data-delta="-0.25" bindtap="zoom" disabled="{{camera.scale <= 1}}" aria-label="缩小星空">－</button><text>{{zoomLabel}}%</text><button class="pet-view-button" data-delta="0.25" bindtap="zoom" disabled="{{camera.scale >= 2}}" aria-label="放大星空">＋</button><button class="pet-view-button" bindtap="resetView">回到初始视角</button></view>
     <view class="pet-view-hint">拖动探索星空 · 双指缩放 · 点击星球查看回忆</view>
+    </block>
     <view class="pet-motion-bar"><text>轻轻浮动，慢慢想起。</text><button class="pet-motion-toggle" bindtap="toggleMotion">{{motion ? '暂停动效' : '开启动效'}}</button></view>
     <view class="pet-style-panel"><view class="pet-style-title">布置你的星空</view><view class="pet-style-note">星空主题</view><view class="pet-style-options"><button wx:for="{{themes}}" wx:key="id" class="pet-style-option {{appearance.theme === item.id ? 'pet-style-chosen' : ''}}" data-field="theme" data-value="{{item.id}}" bindtap="chooseStyle" aria-label="{{item.label}}{{appearance.theme === item.id ? '，已选择' : ''}}"><text class="pet-style-swatch pet-style-swatch-{{item.id}}"></text>{{item.label}}</button></view><view class="pet-style-note">场景装饰</view><view class="pet-style-options"><button wx:for="{{decorations}}" wx:key="id" class="pet-style-option {{appearance.decoration === item.id ? 'pet-style-chosen' : ''}}" data-field="decoration" data-value="{{item.id}}" bindtap="chooseStyle" aria-label="{{item.label}}{{appearance.decoration === item.id ? '，已选择' : ''}}">{{item.label}}</button></view><view wx:if="{{styleError}}" class="pet-style-error" role="alert">{{styleError}}</view><view class="pet-style-note">选择自动保存在本机，不改变纪念内容。</view><button class="pet-style-reset" bindtap="resetStyle">恢复默认外观</button></view>
     <view wx:if="{{sky.pageCount > 1}}" class="pet-sky-pagination"><button class="pet-sky-page-button" data-page="{{sky.page - 1}}" disabled="{{sky.page === 0}}" bindtap="changeSky">上一片星空</button><text>{{sky.page + 1}} / {{sky.pageCount}}</text><button class="pet-sky-page-button" data-page="{{sky.page + 1}}" disabled="{{sky.page === sky.pageCount - 1}}" bindtap="changeSky">下一片星空</button></view>

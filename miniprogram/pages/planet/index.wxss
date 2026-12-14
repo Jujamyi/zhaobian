@@ -1,2 +1,7 @@
 @import "../../shared/memorial.wxss";
 @import "../../shared/planet.wxss";
+.page .sky-link{float:right;width:auto;margin:0 0 14rpx 12rpx;padding:12rpx 22rpx;border-radius:42rpx;background:#e4eadf;color:#2b5446;font-size:23rpx;line-height:1.6}
+.sky-link::after{border:0}
+.page .title{clear:both;font-size:42rpx;margin-bottom:12rpx}
+.page .memorial-eyebrow{font-size:18rpx;letter-spacing:2rpx;padding-top:16rpx}
+.page .memorial-footnote{margin:0 0 22rpx}
