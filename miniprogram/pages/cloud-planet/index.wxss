@@ -1,3 +1,4 @@
+@import "../../shared/album-link.wxss";
 @import "../../shared/memorial.wxss";
 @import "../../shared/planet.wxss";
 .page .sky-link{float:right;width:auto;margin:0 0 14rpx 12rpx;padding:12rpx 22rpx;border-radius:42rpx;background:#e4eadf;color:#2b5446;font-size:23rpx;line-height:1.6}

@@ -3,6 +3,7 @@
   <view class="memorial-footnote">创建纪念页不会改变宠物状态。<view>仅本机保存，不公开、不分享。</view></view>
   <view wx:if="{{loadError}}" class="card copy">{{error}}<view class="muted">原始数据未被覆盖，请勿清理本地存储。</view></view>
   <block wx:else>
+    <button class="film-link" bindtap="openAlbum">▷　时光相册　·　选照片或看示例　›</button>
     <star-garden scope="local" id="garden" decoration="{{appearance.decoration}}" nodes="{{sky.nodes}}" pets="{{pets}}" theme="{{appearance.theme}}" paused="{{!motion || !sceneVisible}}"/>
     <block wx:if="{{sky.nodes.length}}">
     <view class="pet-sky pet-sky-{{appearance.theme}} {{!motion || !sceneVisible ? 'pet-sky-paused' : ''}}" aria-label="2D宠物星球" bindtouchstart="touchStart" catchtouchmove="touchMove" bindtouchend="touchEnd" bindtouchcancel="touchCancel">

@@ -1,6 +1,10 @@
 const Pets=require('../../shared/pets');
 const client=require('../../shared/cloud-pets').createClient(wx);
 Page({
+  openAlbum(){
+    if(this.data.busy||!this.data.record)return;
+    require('../../shared/memory-album').open(wx,this.data.record,this.data.choices);
+  },
   data:{mode:'edit',petName:'',title:'',message:'',choices:[],eventIds:[],record:null,error:'',loadError:true,busy:false,notice:'',saved:false},
   onLoad(options){this.petId=options.petId;this.alive=true;this.state={version:1,pets:[],events:[],memorials:[]};this.store=Pets.createStore({getItem:()=>JSON.stringify(this.state)});this.refresh();},onUnload(){this.alive=false;},
   async refresh(){if(this.data.busy)return;this.setData({busy:true,error:''});try{await client.login();const state=await client.list();if(!this.alive)return;this.hydrate(state);const record=this.store.memorials().find(m=>m.petId===this.petId);this.memorialId=record?record.id:null;if(!this.loaded||this.data.mode==='detail'){this.loadEditor(record);this.setData({record:record||null,mode:record?'detail':'edit',saved:!!record});}else{this.setData({notice:'最新云端纪念文字：'+(record?record.title+' / '+record.message:'暂无纪念页')+'。当前输入保留，请核对后再保存；若记录已删除，请取消勾选。'});}this.loaded=true;}catch(error){if(this.alive)this.setData({error:error.message});}finally{if(this.alive)this.setData({busy:false});}},

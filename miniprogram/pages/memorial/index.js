@@ -1,5 +1,9 @@
 const store=require('../../shared/pets').createStore({getItem:k=>wx.getStorageSync(k),setItem:(k,v)=>wx.setStorageSync(k,v)});
 Page({
+  openAlbum(){
+    if(this.data.busy||!this.data.record)return;
+    require('../../shared/memory-album').open(wx,this.data.record,this.data.choices);
+  },
   data:{mode:'edit',petName:'',title:'',message:'',choices:[],eventIds:[],record:null,error:'',loadError:false,busy:false,saved:false},
   onLoad(options){try{
     const record=options.id?store.getMemorial(options.id):store.memorials().find(m=>m.petId===options.petId);

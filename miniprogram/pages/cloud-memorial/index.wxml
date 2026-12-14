@@ -15,6 +15,7 @@
     </view>
     <view wx:else class="memorial-book">
       <view wx:if="{{mode === 'preview'}}" class="memorial-preview-label">未保存的预览</view>
+      <button class="film-link" disabled="{{busy}}" bindtap="openAlbum">▷　播放时光相册　›</button>
       <template is="memorial-scene" data="{{coverTitle:record.title,coverNote:'每一份陪伴，都有属于它的光。'}}" />
       <view class="memorial-dedication">给 {{record.petName}} 的一封信</view><view class="memorial-letter"><view class="memorial-letter-text">{{record.message || '把想说的话，慢慢写下来。'}}</view><view class="memorial-letter-sign">陪伴过的日子，都会记得。</view></view>
       <view class="memorial-section-head"><text>共同的成长足迹</text><text class="memorial-count">{{record.memories.length}} 条回忆</text></view>

@@ -1,0 +1,35 @@
+<view class="album">
+  <view class="top"><text>{{kind}}</text><text>{{total?index+1:0}} / {{total}}</text></view>
+  <view class="heading">{{title}}</view>
+  <block wx:if="{{frame}}">
+    <view class="stage {{playing?'':'paused'}}">
+      <view wx:for="{{[serial]}}" wx:key="*this" class="shot">
+        <image wx:if="{{frame.src && !broken}}" class="photo" src="{{frame.src}}" mode="aspectFit" data-serial="{{serial}}" binderror="failed"/>
+        <view wx:else class="sky">
+          <view class="orbit"></view><view class="orbit second"></view>
+          <view class="sparkle">✦　　　·　　 ✧</view><view class="sun">✧</view>
+        </view>
+        <view class="caption {{frame.text?'':'small'}}">
+          <view class="date">{{frame.date}}</view>
+          <scroll-view wx:if="{{frame.text}}" scroll-y class="linebox"><text>{{frame.text}}</text></scroll-view>
+          <view wx:if="{{broken}}" class="missing">这张照片暂时无法显示</view>
+        </view>
+        <view class="progress"><view style="animation-duration:{{duration}}s"></view></view>
+      </view>
+    </view>
+    <view class="controls">
+      <button bindtap="step" data-delta="-1" disabled="{{index===0||busy}}">‹ 上一幕</button>
+      <button class="play" id="toggle" bindtap="toggle" disabled="{{busy}}">{{ended?'↻ 重看':playing?'Ⅱ 暂停':'▷ 继续'}}</button>
+      <button bindtap="step" data-delta="1" id="forward" disabled="{{index+1===total||busy}}">下一幕 ›</button>
+    </view>
+    <view class="options">
+      <button bindtap="replay" disabled="{{busy}}">从头播放</button>
+      <button wx:if="{{kind==='临时照片'}}" bindtap="restore" disabled="{{busy}}">返回原相册</button>
+    </view>
+  </block>
+  <view wx:else class="note">正在整理回忆，如未加载请返回纪念页重试。</view>
+  <view wx:if="{{error}}" class="note">{{error}}</view>
+  <button class="pick" bindtap="choose" loading="{{busy}}" disabled="{{busy}}">＋　从手机选照片播放</button>
+  <view class="note" wx:if="{{kind==='纪念页'}}">按成长日期播放，配图取自原记录的当前照片。没有配图时展示文字。</view>
+  <view class="note">最多选 9 张，按选择顺序单独播放。照片仅供本次预览，不上传、不写入纪念页。</view>
+</view>

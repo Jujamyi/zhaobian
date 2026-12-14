@@ -1,1 +1,2 @@
+@import "../../shared/album-link.wxss";
 @import "../../shared/memorial.wxss";

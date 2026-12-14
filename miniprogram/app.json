@@ -23,7 +23,8 @@
     "pages/account/index",
     "pages/cloud-growth/index",
     "pages/cloud-memorial/index",
-    "pages/cloud-planet/index"
+    "pages/cloud-planet/index",
+    "pages/memory-album/index"
   ],
   "window": {
     "navigationBarTitleText": "爪边",

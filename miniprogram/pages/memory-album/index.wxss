@@ -1,0 +1,34 @@
+.album{padding:24rpx 38rpx 56rpx;color:#24473e}
+.top,.controls,.options{display:flex;justify-content:space-between;align-items:center}
+.top{font-size:24rpx;color:#637868;letter-spacing:2rpx}
+.heading{font-size:44rpx;font-weight:600;margin:12rpx 0 24rpx;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.stage{position:relative;overflow:hidden;background:#183832;border-radius:36rpx;height:760rpx;box-shadow:0 16rpx 38rpx #20383118}
+.shot,.photo,.sky,.caption,.progress,.orbit,.sparkle,.sun{position:absolute}
+.shot,.sky{top:0;left:0;width:100%;height:100%}
+.shot{animation:appear .65s ease-out both}
+.photo{width:100%;height:100%;animation:floatPic 12s ease-in-out infinite alternate}
+.sky{background:radial-gradient(circle at 60% 36%,#5c8b7f,#21483f 65%,#16312c)}
+.orbit{left:-24%;top:14%;width:150%;height:55%;border:2rpx solid #ffe7aa38;border-radius:50%;transform:rotate(30deg)}
+.second{transform:rotate(-32deg)}
+.sparkle{top:14%;left:12%;color:#fff4c5;font-size:40rpx}
+.sun{left:50%;top:34%;transform:translate(-50%,-50%);height:168rpx;width:168rpx;background:#f4d896;color:#fff9da;border-radius:50%;font-size:95rpx;text-align:center;line-height:168rpx;box-shadow:0 0 88rpx #ffda8477}
+.caption{bottom:0;left:0;right:0;padding:140rpx 40rpx 48rpx;background:linear-gradient(transparent,#112a25e8 50%);color:#fffdf2}
+.date{font-size:25rpx;color:#fce5af;letter-spacing:2rpx;line-height:1.5}
+.linebox{font-size:34rpx;line-height:1.55;max-height:262rpx;white-space:pre-wrap;word-break:break-all;margin-top:14rpx}
+.missing{font-size:23rpx;margin-top:10rpx}
+.progress{left:40rpx;right:40rpx;bottom:24rpx;height:5rpx;background:#ffffff40;border-radius:8rpx;overflow:hidden}
+.progress view{height:100%;background:#f7de9e;animation:advance 5s linear both;transform-origin:left}
+.paused .photo,.paused .progress view{animation-play-state:paused}
+.album button{padding:20rpx 22rpx;width:auto;margin:0;border-radius:60rpx;background:transparent;font-size:27rpx;line-height:1.5;color:#285548}
+.album button::after{border:none}
+.album button[disabled]{opacity:.45}
+.controls{margin-top:28rpx}
+.controls .play{background:#234c40;color:#fff9df;min-width:200rpx}
+.options{justify-content:center}
+.options button{font-size:24rpx;color:#627666}
+.album .pick{width:100%;background:#e3eadc;margin:16rpx 0 22rpx}
+.note{font-size:23rpx;line-height:1.7;color:#66756a}
+@keyframes appear{from{opacity:.15}to{opacity:1}}
+@keyframes floatPic{from{transform:scale(1)}to{transform:scale(1.1) translateX(-1%)}}
+@keyframes advance{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media (max-height:640px){.stage{height:640rpx}.heading{font-size:38rpx}}

@@ -1,6 +1,7 @@
 const planet=require('../../shared/planet');
 const client=require('../../shared/cloud-pets').createClient(wx);
 Page({
+  openAlbum(){wx.navigateTo({url:'/pages/memory-album/index'});},
   data:{pets:[],memorials:[],sky:{page:0,pageCount:1,total:0,nodes:[]},error:'',loadError:true,busy:false,motion:true,sceneVisible:true,openingId:'',camera:{scale:1,x:0,y:0},zoomLabel:100,appearance:planet.defaultStyle(),themes:planet.themes,decorations:planet.decorations,styleError:''},
   async chooseStyle(e){if(this.data.busy||this.data.loadError)return;const field=e.currentTarget.dataset.field;if(!['theme','decoration'].includes(field))return;this.cancelEntry();this.viewport().cancel();this.setData({busy:true,styleError:''});try{const state=await client.savePlanetStyle({...this.data.appearance,[field]:e.currentTarget.dataset.value},this.revision);if(this.alive)this.apply(state);}catch(error){if(this.alive)this.setData({styleError:error.message+'；当前外观保留，请刷新后再选择。'});}finally{if(this.alive)this.setData({busy:false});}},
   resetStyle(){if(this.data.busy||this.data.loadError)return;wx.showModal({title:'恢复云端默认外观？',content:'同步重置为森林主题与纯净星空，纪念内容会保留。',success:async r=>{if(!r.confirm||!this.alive||this.data.busy)return;this.setData({busy:true,styleError:''});try{const state=await client.savePlanetStyle(planet.defaultStyle(),this.revision);if(this.alive)this.apply(state);}catch(error){if(this.alive)this.setData({styleError:error.message});}finally{if(this.alive)this.setData({busy:false});}}});},
