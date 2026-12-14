@@ -1,13 +1,21 @@
-<view class="garden {{theme}} {{paused?'still':''}} {{action}} {{sleeping?'sleeping':''}}">
+<view class="climate">
+  <text>花园时光</text>
+  <button id="light" bindtap="cycleDay">{{dayLabels[mode]}} · {{light==='day'?'☀':light==='sunset'?'◒':'☾'}} ↻</button>
+  <button id="weather" bindtap="cycleWeather">{{weatherLabels[weather]}} ↻</button>
+</view>
+<view class="garden {{light}} {{theme}} {{paused?'still':''}} {{action}} {{sleeping?'sleeping':''}}">
   <view class="head">
     <view class="petname">{{friend.name}}</view>
     <view class="caption">{{friend.demo?'示例宠物 · 仅供体验':'纪念星球 · 私密陪伴'}}</view>
   </view>
   <button wx:if="{{friends.length>1}}" class="swap" bindtap="nextFriend">换一位 ↻</button>
-  <view wx:if="{{decoration==='moon'}}" class="crescent"></view>
+  <view wx:if="{{light==='midnight' && decoration==='moon'}}" class="crescent"></view>
   <view wx:else class="moon"></view>
   <view wx:if="{{decoration==='clouds'}}" class="mist"></view>
   <view class="starfield">✦　　　　　·　　　　✧<view>　　　✧　　  ✦　　　　　　　·</view>　·　　　　　　　　✦</view>
+  <view wx:if="{{weather}}" class="skyfall {{weather===1?'rain':'snow'}}" aria-hidden="true">
+    <view wx:for="{{drops}}" wx:key="x" style="left:{{item.x}}%;animation-delay:-{{item.delay}}s"></view>
+  </view>
   <view class="ridge"></view><view class="hill"></view>
   <view class="grass">·　　✧　　　　　　　　　　　　　✧</view>
   <view wx:for="{{flowers}}" wx:key="x" class="bloom" style="left:{{item.x}}%;top:{{item.y}}rpx;color:{{item.color}}">
@@ -40,5 +48,26 @@
     <button data-action="plant" bindtap="react">种花</button>
     <button data-action="star" bindtap="react">点星</button>
   </view>
-  <view class="garden-note">纪念花园 · 本次陪伴已种 {{flowers.length}} / 6 朵</view>
+  <view class="garden-note">本机花园 · 已种 {{flowers.length}} / 6 朵</view>
+</view>
+<view class="mail">
+  <view class="mail-nav">
+    <button id="write" bindtap="compose">{{composer?'收起信纸':'✎  写一封信'}}</button>
+    <button bindtap="readLetters">{{inbox?'收起信匣':'思念信匣 · '+letters.length}}</button>
+  </view>
+  <view wx:if="{{error}}" class="failure" role="alert">{{error}}</view>
+  <view wx:if="{{composer}}" class="paper">
+    <view class="dear">亲爱的{{friend.name}}，</view>
+    <textarea maxlength="300" value="{{draft}}" bindinput="inputLetter" placeholder="今天，有一件小事想告诉你…" cursor-spacing="90"/>
+    <view class="sendline"><text>{{draft.length}} / 300</text><button bindtap="saveLetter" disabled="{{!draft.length}}">放入信匣</button></view>
+  </view>
+  <block wx:if="{{inbox}}">
+    <view wx:if="{{!letters.length}}" class="empty">还没有写给{{friend.name}}的信。</view>
+    <view wx:for="{{letters}}" wx:key="id" class="paper">
+      <view class="sendline"><text>{{item.date}}</text><button class="erase" bindtap="removeLetter" data-id="{{item.id}}">删除</button></view>
+      <view class="dear">亲爱的{{friend.name}}，</view>
+      <view class="bodytext">{{item.body}}</view>
+    </view>
+  </block>
+  <view class="privacy">{{friend.demo?'示例宠物 · ':''}}花朵与信件仅存本机，不随云档案同步。清除本机数据会丢失。</view>
 </view>

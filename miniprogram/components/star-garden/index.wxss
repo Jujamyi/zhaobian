@@ -97,3 +97,32 @@ button::after{border:none}
 @keyframes toss{0%{transform:translate(125rpx,0) rotate(0);animation-timing-function:ease-out}27%{transform:translate(80rpx,-162rpx) rotate(-160deg);animation-timing-function:ease-in}55%{transform:translate(34rpx,0) rotate(-300deg);animation-timing-function:ease-out}70%{transform:translate(16rpx,-40rpx) rotate(-345deg);animation-timing-function:ease-in}88%,100%{transform:translate(0,0) rotate(-385deg)}}
 @keyframes hop{14%,52%{transform:translateY(0)}30%{transform:translateY(-36rpx) rotate(6deg)}}
 .garden.still .walker,.garden.still .paw,.garden.still .face,.garden.still .dream,.garden.still .bloom,.garden.still .dish view,.garden.still .ball,.garden.still .animal{animation:none}
+
+.climate,.mail-nav,.sendline{display:flex;align-items:center;gap:14rpx}
+.climate{margin-bottom:16rpx;font-size:26rpx;color:#36564c}
+.climate text{flex:1;font-weight:600}
+.climate button,.mail button{margin:0;width:auto;background:#e5ebde;color:#274b41;font-size:25rpx;padding:16rpx 25rpx;line-height:1.45;border-radius:50rpx}
+.garden.day{background:linear-gradient(#347e86,#9dcfc3 54%,#ffedbf 75%)}
+.day.night{background:linear-gradient(#406993,#a4c9eb 52%,#f1efd7 76%)}
+.day.dusk{background:linear-gradient(#a65b68,#f7be9c 56%,#ffdda2 76%)}
+.garden.sunset{background:linear-gradient(#764964,#ef9179 47%,#ffe0a7 72%)}
+.day .moon,.sunset .moon{background:#fff5ac;box-shadow:0 0 60rpx #fff0a0,0 0 0 14rpx #fff4b642}
+.sunset .moon{top:259rpx}
+.day .starfield{display:none}
+.skyfall{width:100%;height:430rpx;overflow:hidden;pointer-events:none}
+.skyfall view{top:-30rpx;width:3rpx;height:26rpx;background:#ffffffe0;animation:drizzle 1.25s infinite linear}
+.snow view{width:9rpx;height:9rpx;border-radius:50%;animation:flurry 4s infinite linear}
+.still .skyfall view{animation-play-state:paused}
+@keyframes drizzle{to{transform:translate(-65rpx,490rpx) rotate(8deg)}}
+@keyframes flurry{50%{transform:translate(33rpx,240rpx)}to{transform:translate(-18rpx,480rpx)}}
+.mail-nav button{flex:1;padding:20rpx 0}
+.mail-nav button:first-child,.sendline button{background:#285545;color:#fff}
+.privacy,.failure,.empty,.sendline{font-size:23rpx;color:#6c786e;line-height:1.65;margin-top:14rpx}
+.failure{color:#984b33}
+.paper{padding:24rpx 32rpx;margin:20rpx 0;background:#fffdf5;border:1rpx solid #e4e4d6;border-radius:26rpx}
+.dear{font-size:31rpx;font-weight:600;margin:12rpx 0 20rpx;word-break:break-all}
+.paper textarea,.bodytext{width:100%;font-size:28rpx;line-height:48rpx;white-space:pre-wrap;word-break:break-all}
+.paper textarea{height:240rpx;background:repeating-linear-gradient(transparent,transparent 46rpx,#ebe7d9 47rpx,transparent 48rpx)}
+.sendline{justify-content:space-between;margin-top:0}
+.sendline .erase{background:transparent;color:#966148;padding-right:0}
+.sendline button[disabled]{opacity:.55}
